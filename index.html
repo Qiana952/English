@@ -3,31 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>多益 45 分鐘打卡與 Shadowing 學習助手（Firebase 雲端同步版）</title>
-  <!-- 手機桌面啟動 / PWA Friendly Meta 標籤 -->
+  <title>多益 45 分鐘極簡筆記</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="多益45分打卡" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#312E81" />
-  <!-- Tailwind CSS -->
+  <meta name="apple-mobile-web-app-title" content="多益筆記" />
+  <meta name="theme-color" content="#F7F3EE" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            brand: {
-              indigo: '#312E81',
-              indigoLight: '#4338CA',
-              emerald: '#10B981',
-              tomato: '#EF4444',
-              amber: '#F59E0B',
-              bg: '#F8FAFC',
+            muji: {
+              bg: '#F7F3EE',       // 溫柔米白底色
+              card: '#FFFFFF',     // 潔淨紙張白
+              sand: '#EDE6DC',     // 淺奶茶分隔/底塊
+              oat: '#D8CCBD',      // 燕麥邊框
+              taupe: '#9C8A76',    // 柔和暖灰棕
+              bark: '#5C4D3F',     // 溫潤深棕主色
+              ink: '#3D352E',      // 溫柔炭棕文字
+              sage: '#7A8C78',     // 無印風鼠尾草綠
+              clay: '#B87B65',     // 暖陶土紅（番茄鐘/提醒）
             }
           },
           fontFamily: {
@@ -39,940 +38,279 @@
   </script>
   <style>
     body {
-      background-color: #F8FAFC;
-      color: #1E293B;
+      background-color: #F7F3EE;
+      color: #3D352E;
       font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
       padding-bottom: env(safe-area-inset-bottom);
+      -webkit-font-smoothing: antialiased;
     }
-    .tab-active {
-      background-color: #312E81;
-      color: #FFFFFF;
-      box-shadow: 0 4px 12px rgba(49, 46, 129, 0.25);
-    }
-    .card-shadow {
-      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+    .soft-card {
+      background-color: #FFFFFF;
+      border: 1px solid #EAE2D7;
+      box-shadow: 0 2px 16px -4px rgba(92, 77, 63, 0.06);
     }
     .pomodoro-ring {
       transition: stroke-dashoffset 0.5s linear;
       transform: rotate(-90deg);
       transform-origin: 50% 50%;
     }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
+    .tab-btn-active {
+      color: #3D352E;
+      font-weight: 600;
+      border-bottom: 2px solid #5C4D3F;
+    }
+    .tab-btn-inactive {
+      color: #9C8A76;
+      border-bottom: 2px solid transparent;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade {
-      animation: fadeIn 0.26s ease-out forwards;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    /* 翻轉卡片簡易視覺強化 */
-    .flip-box {
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .flip-box:active {
-      transform: scale(0.99);
+      animation: fadeUp 0.25s ease-out forwards;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-[#F8FAFC]">
+<body class="min-h-screen flex flex-col">
 
-  <!-- ==================== 頂部固定導覽列 ==================== -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-sm">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5">
-      <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <!-- 品牌標題與目標徽章 -->
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-[#312E81] text-white flex items-center justify-center shadow-sm shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-              </svg>
-            </div>
-            <div>
-              <h1 class="text-sm sm:text-base font-bold text-[#312E81] leading-tight">多益 45 分鐘打卡與 Shadowing 助手</h1>
-              <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-indigo-50 text-[#312E81] border border-indigo-100">
-                  程度 ~350 → 目標 785
-                </span>
-                <span id="header-sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 cursor-pointer" title="點擊前往雲端與設定">
-                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                  <span>未設定 Firebase</span>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 手機版右側狀態摘要 -->
-          <div class="flex items-center gap-1.5 md:hidden">
-            <span id="mobile-streak-badge" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200">🔥 0天</span>
-            <span id="mobile-round-badge" class="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-bold border border-red-200">🍅 0/3</span>
-          </div>
+  <!-- 極簡頂部列 -->
+  <header class="sticky top-0 z-30 bg-[#F7F3EE]/90 backdrop-blur border-b border-[#EAE2D7]">
+    <div class="max-w-2xl mx-auto px-5 pt-4 pb-0">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div>
+          <h1 class="text-base font-semibold tracking-wide text-muji-ink">多益 45 分鐘</h1>
+          <p class="text-[11px] text-muji-taupe mt-0.5">每天最多 3 輪 · 穩穩朝 785 前進</p>
         </div>
-
-        <!-- 桌機版右側狀態 -->
-        <div class="hidden md:flex items-center gap-2 text-xs">
-          <div id="simulated-date-indicator" class="hidden px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 font-semibold border border-purple-200"></div>
-          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 font-semibold">
-            <span>🔥 連續</span>
-            <span id="desktop-streak-count" class="text-sm font-extrabold">0</span>
-            <span>天</span>
-          </div>
-          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200/80 text-red-700 font-semibold">
-            <span>🍅 今日</span>
-            <span id="desktop-round-count" class="text-sm font-extrabold">0 / 3</span>
-          </div>
-          <button id="btn-header-avatar" class="hidden items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 transition">
-            <img id="header-user-photo" src="" alt="" class="w-6 h-6 rounded-full object-cover" />
-            <span id="header-user-name" class="text-xs font-semibold text-slate-700 max-w-[90px] truncate"></span>
+        <div class="flex items-center gap-2.5 text-xs">
+          <span id="header-round-text" class="text-muji-bark font-medium bg-muji-sand/70 px-2.5 py-1 rounded-full">今日 0/3</span>
+          <button id="btn-auth-toggle" class="text-muji-taupe hover:text-muji-ink transition text-[11px] underline underline-offset-4">
+            登入同步
           </button>
         </div>
       </div>
 
-      <!-- 五個主要分頁標籤 -->
-      <nav class="mt-2.5 flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" aria-label="主要功能分頁">
-        <button data-tab="checkin" class="tab-btn tab-active flex-1 sm:flex-none whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 border border-transparent">
-          <span>🍅</span><span>每日打卡</span>
-        </button>
-        <button data-tab="shadowing" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200/80 flex items-center justify-center gap-1.5 border border-transparent">
-          <span>🎧</span><span>Shadowing 跟讀</span>
-        </button>
-        <button data-tab="weekly" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200/80 flex items-center justify-center gap-1.5 border border-transparent">
-          <span>📊</span><span>週六弱點總結</span>
-        </button>
-        <button data-tab="vocab" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200/80 flex items-center justify-center gap-1.5 border border-transparent">
-          <span>📚</span><span>單字庫與紀錄</span>
-        </button>
-        <button data-tab="settings" class="tab-btn flex-1 sm:flex-none whitespace-nowrap px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200/80 flex items-center justify-center gap-1.5 border border-transparent">
-          <span>☁️</span><span>雲端與設定</span>
-        </button>
+      <!-- 乾淨的文字底線分頁列 -->
+      <nav class="flex gap-6 text-sm" aria-label="主要功能">
+        <button data-tab="focus" class="tab-btn tab-btn-active pb-2.5 transition">專注</button>
+        <button data-tab="shadow" class="tab-btn tab-btn-inactive pb-2.5 transition">跟讀</button>
+        <button data-tab="notes" class="tab-btn tab-btn-inactive pb-2.5 transition">單字本</button>
       </nav>
     </div>
   </header>
 
-  <!-- ==================== 主內容區域 ==================== -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+  <!-- 主內容（居中窄版，像一本安靜的筆記本） -->
+  <main class="flex-1 max-w-2xl w-full mx-auto px-5 py-7 space-y-6">
 
-    <!-- 友善狀態橫幅：離線 / 未設定金鑰提示 -->
-    <div id="status-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-      <div class="flex items-start sm:items-center gap-2">
-        <span class="text-base shrink-0">💡</span>
-        <span id="status-banner-text">目前為「本機離線模式」，學習資料會儲存在這台裝置的瀏覽器。前往「雲端與設定」可啟用 Firebase 同步或填入 Gemini API 金鑰。</span>
-      </div>
-      <button data-goto="settings" class="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold transition">
-        前往設定
-      </button>
-    </div>
+    <!-- ==================== 分頁 1：專注（隔日複習 + 15 分鐘番茄鐘 + 速記） ==================== -->
+    <section id="tab-focus" class="tab-panel animate-fade space-y-6">
 
-    <!-- 首次使用範例資料橫幅 -->
-    <div id="demo-banner" class="rounded-2xl bg-gradient-to-r from-[#312E81] to-indigo-700 text-white p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 card-shadow">
-      <div class="flex items-start sm:items-center gap-3">
-        <span class="text-2xl shrink-0">🚀</span>
-        <div>
-          <p class="text-sm font-bold">第一次使用嗎？立即體驗完整學習閉環</p>
-          <p class="text-xs text-indigo-100 mt-0.5">載入 3 個基礎多益單字＋1 題範例解析（設為昨日待複習），馬上測試隔日複習、AI 教學與多腔調 Shadowing！</p>
+      <!-- 1A. 隔日複習小卡（有昨日不熟單字時才顯示） -->
+      <div id="review-section" class="hidden soft-card rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between text-xs text-muji-taupe">
+          <span>昨日待複習</span>
+          <span id="review-count-label">1 / 1</span>
         </div>
-      </div>
-      <button id="btn-load-demo" class="shrink-0 px-4 py-2 rounded-xl bg-[#F59E0B] hover:bg-amber-400 text-slate-900 font-bold text-xs sm:text-sm shadow transition active:scale-95">
-        載入範例資料體驗
-      </button>
-    </div>
 
-    <!-- ==================== 分頁 1：每日打卡（番茄鐘） ==================== -->
-    <section id="tab-checkin" class="tab-panel animate-fade space-y-5">
-      <!-- 狀態機指示條 -->
-      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200/80 card-shadow">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-[#312E81]">今日日期 (台灣本地)：</span>
-            <span id="today-date-label" class="font-semibold text-slate-700"></span>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5" id="daily-step-pills">
-            <span data-step="review" class="step-pill px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-medium">1. 隔日複習</span>
-            <span class="text-slate-300">→</span>
-            <span data-step="timer" class="step-pill px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-medium">2. 15分鐘番茄鐘</span>
-            <span class="text-slate-300">→</span>
-            <span data-step="input" class="step-pill px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-medium">3. AI 教學整理</span>
-            <span class="text-slate-300">→</span>
-            <span data-step="next" class="step-pill px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-medium">4. 結算／下一輪</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 子畫面 1A：隔日複習關卡 -->
-      <div id="checkin-review-stage" class="hidden bg-white rounded-2xl p-5 sm:p-7 border border-amber-200 card-shadow">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <div>
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 mb-2">
-              🔁 啟動本日第 1 輪前必做
-            </span>
-            <h2 class="text-lg sm:text-xl font-bold text-slate-900">隔日不熟單字／錯題複習</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">點擊卡片可翻面查看中文、搭配詞與例句。還不熟會自動併入明日繼續複習！</p>
-          </div>
-          <div class="text-right">
-            <span class="text-xs text-slate-500">剩餘待複習</span>
-            <div id="review-remaining-count" class="text-2xl font-extrabold text-[#F59E0B]">0</div>
+        <div id="review-card" class="text-center py-5 cursor-pointer select-none">
+          <div id="review-word" class="text-2xl font-semibold text-muji-ink tracking-wide"></div>
+          <p id="review-hint" class="text-xs text-muji-taupe mt-2">點擊卡片查看中文</p>
+          <div id="review-answer" class="hidden mt-4 pt-4 border-t border-muji-sand space-y-1.5">
+            <div id="review-meaning" class="text-base font-medium text-muji-bark"></div>
+            <div id="review-example" class="text-xs text-muji-taupe"></div>
           </div>
         </div>
 
-        <!-- 翻轉複習卡片 -->
-        <div id="review-card-box" class="flip-box cursor-pointer bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 text-center max-w-2xl mx-auto">
-          <div class="flex items-center justify-center gap-2 mb-3">
-            <span id="review-card-type" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-[#312E81]">單字</span>
-            <span id="review-card-fails" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">複習未過 0 次</span>
-          </div>
-          <div id="review-card-front" class="text-2xl sm:text-3xl font-extrabold text-[#312E81] tracking-tight my-3"></div>
-          <div id="review-card-hint" class="text-xs sm:text-sm text-slate-500 italic mb-4"></div>
-
-          <button type="button" id="btn-flip-review" class="px-5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-sm transition mb-2">
-            👀 點擊翻面顯示答案與提示
+        <div class="flex gap-3">
+          <button id="btn-review-again" class="flex-1 py-2.5 rounded-xl bg-muji-sand/70 hover:bg-muji-sand text-muji-bark text-xs font-medium transition">
+            還不熟，明天再看
           </button>
-
-          <div id="review-card-back" class="hidden text-left bg-white rounded-xl p-4 border border-slate-200 space-y-2 mt-3">
-            <div class="text-base font-bold text-slate-900" id="review-back-meaning"></div>
-            <div class="text-xs sm:text-sm text-slate-600" id="review-back-collocation"></div>
-            <div class="text-xs sm:text-sm text-slate-600" id="review-back-example"></div>
-            <div class="text-xs text-amber-800 bg-amber-50 rounded-lg p-2.5" id="review-back-extra"></div>
-          </div>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-5 max-w-2xl mx-auto">
-          <button id="btn-review-forgot" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-sm transition active:scale-95">
-            還不熟 ↻（併入明日複習）
-          </button>
-          <button id="btn-review-mastered" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-sm shadow transition active:scale-95">
-            熟了 ✓（移出明日清單）
-          </button>
-        </div>
-
-        <div class="mt-4 text-center">
-          <button id="btn-skip-review" class="text-xs text-slate-400 hover:text-slate-600 underline">
-            暫時略過複習，直接進入第 1 輪番茄鐘
+          <button id="btn-review-done" class="flex-1 py-2.5 rounded-xl bg-muji-sage hover:opacity-90 text-white text-xs font-medium transition">
+            記住了
           </button>
         </div>
       </div>
 
-      <!-- 子畫面 1B：15 分鐘番茄鐘計時器 -->
-      <div id="checkin-timer-stage" class="bg-white rounded-2xl p-5 sm:p-8 border border-slate-200/80 card-shadow text-center">
-        <div class="max-w-lg mx-auto">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-50 text-[#EF4444] font-bold text-xs sm:text-sm border border-red-100 mb-3">
-            <span>🍅</span>
-            <span id="timer-round-label">第 1 / 3 輪</span>
-            <span class="text-slate-400">·</span>
-            <span>每日上限 45 分鐘</span>
-          </div>
+      <!-- 1B. 極簡 15 分鐘番茄鐘 -->
+      <div id="timer-section" class="soft-card rounded-3xl px-6 py-8 text-center space-y-6">
+        <div class="flex justify-center gap-2" id="subject-pills">
+          <button data-subject="單字" class="subj-btn px-3 py-1 rounded-full text-xs bg-muji-bark text-white transition">單字</button>
+          <button data-subject="聽力" class="subj-btn px-3 py-1 rounded-full text-xs bg-muji-sand/60 text-muji-taupe hover:bg-muji-sand transition">聽力</button>
+          <button data-subject="文法" class="subj-btn px-3 py-1 rounded-full text-xs bg-muji-sand/60 text-muji-taupe hover:bg-muji-sand transition">文法</button>
+          <button data-subject="閱讀" class="subj-btn px-3 py-1 rounded-full text-xs bg-muji-sand/60 text-muji-taupe hover:bg-muji-sand transition">閱讀</button>
+        </div>
 
-          <!-- 科目選擇 -->
-          <div class="mb-5">
-            <p class="text-xs text-slate-500 mb-2 font-medium">選擇本輪主要閱讀科目：</p>
-            <div class="flex flex-wrap justify-center gap-2" id="subject-selector">
-              <button data-subject="單字" class="subject-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#312E81] text-white border border-[#312E81]">📘 單字</button>
-              <button data-subject="聽力" class="subject-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200">🎧 聽力</button>
-              <button data-subject="文法" class="subject-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200">📝 文法</button>
-              <button data-subject="閱讀" class="subject-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200">📖 閱讀</button>
-            </div>
+        <div class="relative w-52 h-52 mx-auto flex items-center justify-center">
+          <svg class="w-full h-full" viewBox="0 0 220 220">
+            <circle cx="110" cy="110" r="98" fill="none" stroke="#EDE6DC" stroke-width="6"></circle>
+            <circle id="ring-progress" class="pomodoro-ring" cx="110" cy="110" r="98" fill="none" stroke="#B87B65" stroke-width="6" stroke-linecap="round" stroke-dasharray="615.752" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="timer-text" class="text-5xl font-light tracking-tight text-muji-ink tabular-nums">15:00</span>
+            <span id="timer-sub" class="text-[11px] text-muji-taupe mt-2">第 1 / 3 輪</span>
           </div>
+        </div>
 
-          <!-- SVG 圓形進度條 -->
-          <div class="relative w-56 h-56 sm:w-64 sm:h-64 mx-auto my-4 flex items-center justify-center">
-            <svg class="w-full h-full" viewBox="0 0 220 220">
-              <circle cx="110" cy="110" r="96" fill="none" stroke="#F1F5F9" stroke-width="14"></circle>
-              <circle id="pomodoro-progress-circle" class="pomodoro-ring" cx="110" cy="110" r="96" fill="none" stroke="#EF4444" stroke-width="14" stroke-linecap="round" stroke-dasharray="603.1858" stroke-dashoffset="0"></circle>
-            </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center">
-              <span id="timer-display" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900 tabular-nums">15:00</span>
-              <span id="timer-status-text" class="text-xs font-medium text-slate-500 mt-1.5">準備開始專注讀書</span>
-            </div>
-          </div>
+        <div class="flex items-center justify-center gap-3">
+          <button id="btn-start" class="px-8 py-2.5 rounded-full bg-muji-bark hover:bg-muji-ink text-white text-sm font-medium transition">
+            開始
+          </button>
+          <button id="btn-pause" class="hidden px-8 py-2.5 rounded-full bg-muji-clay hover:opacity-90 text-white text-sm font-medium transition">
+            暫停
+          </button>
+          <button id="btn-reset" class="px-4 py-2.5 rounded-full text-muji-taupe hover:text-muji-ink text-xs transition">
+            重設
+          </button>
+        </div>
 
-          <!-- 控制按鈕 -->
-          <div class="flex flex-wrap items-center justify-center gap-3 mt-6">
-            <button id="btn-timer-start" class="px-7 py-3 rounded-xl bg-[#EF4444] hover:bg-red-600 text-white font-bold text-sm shadow-md transition active:scale-95 flex items-center gap-1.5">
-              <span>▶</span> 開始計時
-            </button>
-            <button id="btn-timer-pause" class="hidden px-7 py-3 rounded-xl bg-[#F59E0B] hover:bg-amber-500 text-slate-900 font-bold text-sm shadow-md transition active:scale-95 flex items-center gap-1.5">
-              <span>⏸</span> 暫停
-            </button>
-            <button id="btn-timer-reset" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
-              重設
-            </button>
-          </div>
-
-          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-4 text-xs">
-            <button id="btn-timer-finish-early" class="text-indigo-600 hover:text-indigo-800 font-medium underline">
-              提前結束本輪並進入整理
-            </button>
-            <button id="btn-timer-fast-forward" class="text-slate-400 hover:text-slate-600 underline">
-              測試快轉剩 3 秒
-            </button>
-          </div>
+        <div class="pt-2">
+          <button id="btn-finish-round" class="text-[11px] text-muji-taupe hover:text-muji-bark underline underline-offset-4 transition">
+            提前結束本輪，記錄不懂的地方
+          </button>
         </div>
       </div>
 
-      <!-- 子畫面 1C：15 分鐘後雙模式輸入與 AI 教學面板 -->
-      <div id="checkin-input-stage" class="hidden space-y-5">
-        <div class="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200/80 card-shadow">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-            <div>
-              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 mb-1.5">
-                🎉 本輪 15 分鐘完成！
-              </span>
-              <h2 class="text-lg sm:text-xl font-bold text-slate-900">記錄不熟單字或錯題，交給 AI 教學分析</h2>
-              <p class="text-xs text-slate-500 mt-0.5">圖片只送交 Gemini API 分析，分析後<strong>不會寫入雲端資料庫</strong>，只保存整理後的純文字考點。</p>
-            </div>
-            <button id="btn-skip-ai-input" class="self-start sm:self-center text-xs text-slate-500 hover:text-slate-700 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
-              這輪沒有不懂的，直接繼續 →
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- 左欄：不熟單字輸入 -->
-            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
-              <label class="block text-sm font-bold text-[#312E81] mb-2">
-                📘 不熟單字區（可批次輸入多個）
-              </label>
-              <textarea id="input-unknown-words" rows="3" placeholder="用逗號或換行分隔英文單字&#10;例如：&#10;postpone, schedule, available" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-              <label class="block text-xs font-semibold text-slate-600 mt-3 mb-1">
-                選填：當時看到的原句（幫助 AI 精準解釋）
-              </label>
-              <input id="input-word-context" type="text" placeholder="例如：We need to postpone the meeting until Friday." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-
-            <!-- 右欄：拍照／上傳題型區 -->
-            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <label class="block text-sm font-bold text-[#312E81]">
-                  📷 拍照／上傳想詢問的題型
-                </label>
-                <select id="input-question-type" class="text-xs font-semibold rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                  <option value="Part 5 單句填空">Part 5 單句填空</option>
-                  <option value="Part 6 段落填空">Part 6 段落填空</option>
-                  <option value="Part 7 閱讀測驗">Part 7 閱讀測驗</option>
-                  <option value="Part 1-2 聽力">Part 1-2 聽力</option>
-                  <option value="Part 3-4 聽力對話">Part 3-4 聽力對話</option>
-                  <option value="文法概念">文法概念</option>
-                </select>
-              </div>
-
-              <!-- 拖曳／拍照上傳框 -->
-              <label id="image-dropzone" class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-indigo-300 rounded-xl bg-white hover:bg-indigo-50/40 cursor-pointer transition p-3 text-center">
-                <input id="input-question-image" type="file" accept="image/*" capture="environment" class="hidden" />
-                <div id="dropzone-placeholder" class="space-y-1">
-                  <div class="text-xl">📸</div>
-                  <p class="text-xs font-semibold text-indigo-700">點擊拍照或選擇題目圖片（自動壓縮預覽）</p>
-                  <p class="text-[11px] text-slate-400">圖片僅供 AI 分析，不佔用雲端空間</p>
-                </div>
-                <div id="dropzone-preview-wrap" class="hidden relative flex items-center gap-3 w-full h-full justify-center">
-                  <img id="question-image-preview" src="" alt="題目預覽" class="max-h-20 rounded-lg border border-slate-200 object-contain" />
-                  <button type="button" id="btn-remove-image" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-semibold hover:bg-rose-200">移除圖片</button>
-                </div>
-              </label>
-
-              <textarea id="input-question-text" rows="2" placeholder="或直接貼上文字題目與選項..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-              <input id="input-user-answer" type="text" placeholder="我原本選的答案（選填，例如：B）" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-          </div>
-
-          <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button id="btn-submit-ai" class="w-full sm:w-auto px-8 py-3 rounded-xl bg-[#312E81] hover:bg-indigo-900 text-white font-bold text-sm shadow-md transition active:scale-95 flex items-center justify-center gap-2">
-              <span>✨</span><span>送出給 AI 教學分析</span>
-            </button>
-          </div>
-          <p id="ai-input-error" class="hidden mt-3 text-center text-xs font-semibold text-rose-600"></p>
+      <!-- 1C. 本輪完成後：極簡速記（免 API 金鑰也能存，也可直接複製問對話裡的 Gemini） -->
+      <div id="note-section" class="hidden soft-card rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-muji-ink">記下這輪不熟的單字或題目</h2>
+          <span class="text-[11px] text-muji-taupe">會自動存到單字本</span>
         </div>
 
-        <!-- AI 載入動畫 -->
-        <div id="ai-teaching-loading" class="hidden bg-white rounded-2xl p-8 border border-indigo-100 card-shadow text-center">
-          <div class="w-10 h-10 border-4 border-indigo-200 border-t-[#312E81] rounded-full animate-spin mx-auto mb-3"></div>
-          <p class="text-sm font-bold text-[#312E81]">AI 正在為你拆解單字與題型...</p>
-          <p class="text-xs text-slate-500 mt-1">用最適合 350 分程度的白話方式整理重點中</p>
-        </div>
-
-        <!-- AI 教學分析結果卡片 -->
-        <div id="ai-teaching-results" class="hidden space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base sm:text-lg font-bold text-[#312E81]">✨ AI 個人化教學解析</h3>
-            <span class="text-xs text-slate-500">已自動存入單字庫並同步</span>
+        <form id="quick-add-form" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="q-word" type="text" required placeholder="英文單字或文法考點" class="w-full rounded-xl border border-muji-oat bg-muji-bg/50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-muji-bark" />
+            <input id="q-meaning" type="text" required placeholder="中文意思 / 筆記" class="w-full rounded-xl border border-muji-oat bg-muji-bg/50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-muji-bark" />
           </div>
-          <div id="ai-vocab-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-          <div id="ai-question-cards-container" class="space-y-4"></div>
-          <div class="flex justify-center pt-2">
-            <button id="btn-proceed-after-ai" class="px-8 py-3 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-sm shadow-md transition active:scale-95">
-              完成本輪檢討，下一步 →
+          <input id="q-example" type="text" placeholder="選填：課本原句或例句" class="w-full rounded-xl border border-muji-oat bg-muji-bg/50 px-3.5 py-2.5 text-sm focus:outline-none focus:border-muji-bark" />
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="submit" class="px-5 py-2 rounded-full bg-muji-sage hover:opacity-90 text-white text-xs font-medium transition">
+              加入單字本
+            </button>
+            <button type="button" id="btn-copy-prompt" class="px-4 py-2 rounded-full bg-muji-sand/70 hover:bg-muji-sand text-muji-bark text-xs font-medium transition">
+              複製去問 Gemini 老師
             </button>
           </div>
+        </form>
+
+        <div class="pt-4 border-t border-muji-sand flex items-center justify-between">
+          <button id="btn-next-round" class="px-5 py-2 rounded-full bg-muji-bark text-white text-xs font-medium transition">
+            啟動下一輪（15 分鐘）
+          </button>
+          <button id="btn-end-day" class="text-xs text-muji-taupe hover:text-muji-ink underline underline-offset-4">
+            結束今天
+          </button>
         </div>
       </div>
 
-      <!-- 子畫面 1D：輪次銜接與 45 分鐘上限結算 -->
-      <div id="checkin-next-stage" class="hidden bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 card-shadow text-center max-w-2xl mx-auto">
-        <div id="next-round-prompt">
-          <div class="text-4xl mb-3">🍅</div>
-          <h2 id="next-round-title" class="text-xl sm:text-2xl font-extrabold text-[#312E81]">已完成第 1 / 3 輪（累計 15 分鐘）</h2>
-          <p class="text-sm text-slate-600 mt-2">保持節奏！是否要啟動下一個 15 分鐘番茄鐘？</p>
-          <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-6">
-            <button id="btn-start-next-round" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#EF4444] hover:bg-red-600 text-white font-bold text-sm shadow-md transition active:scale-95">
-              啟動第 2 輪番茄鐘（15 分鐘）
-            </button>
-            <button id="btn-finish-today" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
-              結束今日課程並結算
-            </button>
-          </div>
-        </div>
-
-        <div id="daily-summary-card" class="hidden">
-          <div id="daily-summary-emoji" class="text-5xl mb-3">🎉</div>
-          <h2 id="daily-summary-title" class="text-xl sm:text-2xl font-extrabold text-[#10B981]">今日 3 輪（45 分鐘）已滿額完成！</h2>
-          <p id="daily-summary-subtitle" class="text-sm text-slate-600 mt-1">適度休息記得更牢，明天繼續朝 785 分前進！</p>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 text-left">
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
-              <div class="text-[11px] text-slate-500">今日輪數</div>
-              <div id="sum-rounds" class="text-lg font-extrabold text-[#312E81]">0 / 3</div>
-            </div>
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
-              <div class="text-[11px] text-slate-500">總學習時間</div>
-              <div id="sum-minutes" class="text-lg font-extrabold text-[#EF4444]">0 分</div>
-            </div>
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
-              <div class="text-[11px] text-slate-500">新增單字</div>
-              <div id="sum-new-vocab" class="text-lg font-extrabold text-[#F59E0B]">0 個</div>
-            </div>
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
-              <div class="text-[11px] text-slate-500">明日待複習</div>
-              <div id="sum-pending-review" class="text-lg font-extrabold text-indigo-700">0 項</div>
-            </div>
-          </div>
-
-          <div class="mt-6 flex flex-wrap justify-center gap-3">
-            <button data-goto="shadowing" class="px-5 py-2.5 rounded-xl bg-[#312E81] hover:bg-indigo-900 text-white font-semibold text-sm transition">
-              去練 Shadowing 跟讀 →
-            </button>
-            <button id="btn-unlock-today" class="px-4 py-2.5 rounded-xl text-xs text-slate-400 hover:text-slate-600 underline">
-              重新解鎖繼續練習（僅供誤按／測試恢復）
-            </button>
-          </div>
+      <!-- 1D. 今日結算 -->
+      <div id="done-section" class="hidden soft-card rounded-2xl p-8 text-center space-y-3">
+        <p class="text-lg font-medium text-muji-ink">今天的進度完成了</p>
+        <p id="done-summary" class="text-xs text-muji-taupe">適度休息，記憶會更牢固。</p>
+        <div class="pt-3 flex justify-center gap-3">
+          <button data-goto="shadow" class="px-5 py-2 rounded-full bg-muji-sand text-muji-bark text-xs font-medium hover:bg-muji-oat/70 transition">
+            去念幾句跟讀
+          </button>
+          <button id="btn-unlock" class="px-4 py-2 text-xs text-muji-taupe hover:text-muji-ink underline underline-offset-4">
+            繼續加練
+          </button>
         </div>
       </div>
     </section>
 
     <!-- ==================== 分頁 2：多腔調 Shadowing 跟讀 ==================== -->
-    <section id="tab-shadowing" class="tab-panel hidden animate-fade space-y-5">
-      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 card-shadow">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg sm:text-xl font-bold text-[#312E81] flex items-center gap-2">
-              <span>🎧</span> 多腔調 Shadowing 跟讀練習
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">
-              短句控制在 6～11 字，隨機分配美國腔 / 英國腔 / 澳洲腔。錄音與辨識只用於即時分析，不會上傳雲端。
-            </p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-generate-shadow-sentences" class="px-4 py-2.5 rounded-xl bg-[#312E81] hover:bg-indigo-900 text-white text-xs sm:text-sm font-bold shadow transition active:scale-95 flex items-center gap-1.5">
-              <span>✨</span> 依我學過的內容產生 5 句（AI）
-            </button>
-          </div>
-        </div>
-
-        <!-- 語速與盲聽設定條 -->
-        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-xs font-semibold text-slate-600 mr-1">語速：</span>
-            <button data-rate="0.7" class="rate-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">0.7x</button>
-            <button data-rate="0.85" class="rate-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#312E81] text-white">0.85x</button>
-            <button data-rate="1.0" class="rate-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">1.0x</button>
-            <button data-rate="1.2" class="rate-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">1.2x</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-3">
-            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input id="toggle-loop-tts" type="checkbox" class="rounded text-[#312E81] focus:ring-indigo-500" />
-              <span>單句重複播放</span>
-            </label>
-            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
-              <input id="toggle-blind-listen" type="checkbox" class="rounded text-[#312E81] focus:ring-indigo-500" />
-              <span>盲聽模式</span>
-            </label>
-          </div>
-        </div>
-        <p id="tts-voice-notice" class="hidden mt-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5"></p>
-      </div>
-
-      <!-- 當前練習句子卡 -->
-      <div class="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200/80 card-shadow">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div class="flex items-center gap-2">
-            <span id="shadow-index-badge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-[#312E81] text-xs font-bold">1 / 6</span>
-            <button id="btn-cycle-accent" class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold hover:bg-amber-100 transition flex items-center gap-1">
-              <span id="shadow-accent-label">🇺🇸 美國腔 (en-US)</span>
-              <span class="text-[10px] opacity-70">↻ 切換</span>
-            </button>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button id="btn-shadow-prev" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">← 上一句</button>
-            <button id="btn-shadow-next" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">下一句 →</button>
-          </div>
-        </div>
-
-        <div class="bg-slate-50 rounded-2xl p-5 sm:p-6 border border-slate-200 text-center">
-          <p id="shadow-en-text" class="text-xl sm:text-2xl font-extrabold text-[#312E81] tracking-tight leading-snug"></p>
-          <p id="shadow-zh-text" class="text-sm text-slate-600 mt-2"></p>
-          <div id="shadow-focus-word" class="inline-flex items-center gap-1 mt-3 px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-xs text-slate-500"></div>
-          <p id="shadow-blind-placeholder" class="hidden text-sm font-semibold text-slate-400 py-4">🙈 盲聽模式已開啟，請先點擊「播放示範語音」仔細聆聽！</p>
-        </div>
-
-        <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <button id="btn-play-tts" class="px-5 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#312E81] border border-indigo-200 font-bold text-sm transition flex items-center gap-1.5">
-            <span>🔊</span> 播放示範語音
-          </button>
-          <button id="btn-stop-tts" class="hidden px-4 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm transition">
-            ⏹ 停止播放
-          </button>
-          <button id="btn-start-record" class="px-6 py-3 rounded-xl bg-[#EF4444] hover:bg-red-600 text-white font-bold text-sm shadow transition active:scale-95 flex items-center gap-1.5">
-            <span>🎙️</span> 開始錄音跟讀
-          </button>
-          <button id="btn-stop-record" class="hidden px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition flex items-center gap-1.5 animate-pulse">
-            <span>⏹</span> 停止並分析發音
+    <section id="tab-shadow" class="tab-panel hidden animate-fade space-y-5">
+      <div class="soft-card rounded-3xl p-6 sm:p-8 text-center space-y-5">
+        <div class="flex items-center justify-between text-xs text-muji-taupe">
+          <span id="shadow-counter">1 / 6</span>
+          <button id="btn-accent" class="px-3 py-1 rounded-full bg-muji-sand/70 text-muji-bark hover:bg-muji-sand transition">
+            美國腔 ↻
           </button>
         </div>
 
-        <!-- 錄音回放 -->
-        <div id="user-audio-playback-wrap" class="hidden mt-4 flex flex-col sm:flex-row items-center justify-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-          <span class="text-xs font-bold text-emerald-800">你的跟讀錄音：</span>
-          <audio id="user-audio-player" controls class="h-8 max-w-full"></audio>
+        <div class="py-4 space-y-2">
+          <p id="shadow-en" class="text-xl sm:text-2xl font-medium text-muji-ink leading-snug"></p>
+          <p id="shadow-zh" class="text-sm text-muji-taupe"></p>
         </div>
 
-        <!-- 手動輸入備案 -->
-        <div class="mt-5 pt-4 border-t border-slate-100">
-          <p class="text-[11px] text-slate-500 mb-2 text-center">若裝置不支援即時語音辨識，可直接輸入剛才聽寫／朗讀的英文句子進行逐字比對：</p>
-          <div class="flex flex-col sm:flex-row gap-2 max-w-xl mx-auto">
-            <input id="input-manual-transcript" type="text" placeholder="輸入英文跟讀結果進行比對..." class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <button id="btn-analyze-manual" class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold transition">
-              比對並分析
-            </button>
-          </div>
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <button id="btn-speak" class="px-6 py-2.5 rounded-full bg-muji-bark hover:bg-muji-ink text-white text-xs font-medium transition">
+            播放示範
+          </button>
+          <button id="btn-rate" class="px-4 py-2.5 rounded-full bg-muji-sand/70 text-muji-bark text-xs font-medium hover:bg-muji-sand transition">
+            語速 0.85x
+          </button>
+          <button id="btn-blind" class="px-4 py-2.5 rounded-full border border-muji-oat text-muji-taupe text-xs hover:text-muji-ink transition">
+            盲聽
+          </button>
         </div>
 
-        <!-- 逐字比對 -->
-        <div id="shadow-diff-result" class="hidden mt-6 bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-bold text-slate-800">逐字辨識比對</span>
-            <span id="shadow-accuracy-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">正確率 0%</span>
-          </div>
-          <div id="shadow-diff-words" class="flex flex-wrap gap-2 text-base font-bold"></div>
-          <p class="text-[11px] text-slate-500">
-            <span class="text-emerald-600 font-bold">綠字：讀對</span> ·
-            <span class="text-orange-600 line-through font-bold">橘紅劃線：漏讀或念錯</span> ·
-            <span class="text-amber-600 font-bold">琥珀字：多念／辨識偏差</span>
-          </p>
-        </div>
-
-        <!-- AI 發音教練回饋 -->
-        <div id="shadow-ai-loading" class="hidden mt-4 text-center py-4">
-          <div class="w-7 h-7 border-4 border-indigo-200 border-t-[#312E81] rounded-full animate-spin mx-auto mb-2"></div>
-          <p class="text-xs font-semibold text-[#312E81]">AI 發音教練正在分析你的跟讀...</p>
-        </div>
-        <div id="shadow-ai-feedback" class="hidden mt-4 bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 sm:p-5 space-y-2 text-sm text-slate-800"></div>
-      </div>
-
-      <!-- 句庫清單 -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
-        <h3 class="text-sm font-bold text-[#312E81] mb-3">📋 目前練習句庫</h3>
-        <div id="shadow-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
-      </div>
-    </section>
-
-    <!-- ==================== 分頁 3：週六弱點總結 ==================== -->
-    <section id="tab-weekly" class="tab-panel hidden animate-fade space-y-5">
-      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 card-shadow">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#312E81] text-xs font-bold mb-1.5">
-              📅 本週週期（週日開始 → 週六結束）
-            </span>
-            <h2 id="weekly-range-label" class="text-lg sm:text-xl font-extrabold text-slate-900"></h2>
-          </div>
-          <div id="saturday-countdown-box" class="px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-center md:text-right">
-            <div class="text-[11px] font-semibold">距離本週六下午 1:00 總複習</div>
-            <div id="saturday-countdown-text" class="text-lg font-extrabold tabular-nums">計算中...</div>
-          </div>
-        </div>
-        <div class="mt-5 grid grid-cols-7 gap-1.5 sm:gap-2.5" id="weekly-heatmap"></div>
-      </div>
-
-      <!-- 本週統計 -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-          <div class="text-[11px] text-slate-500">本週打卡天數</div>
-          <div id="stat-week-days" class="text-2xl font-extrabold text-[#312E81] mt-1">0</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-          <div class="text-[11px] text-slate-500">總番茄鐘數</div>
-          <div id="stat-week-rounds" class="text-2xl font-extrabold text-[#EF4444] mt-1">0</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-          <div class="text-[11px] text-slate-500">總學習分鐘</div>
-          <div id="stat-week-minutes" class="text-2xl font-extrabold text-[#10B981] mt-1">0</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-          <div class="text-[11px] text-slate-500">新增單字</div>
-          <div id="stat-week-vocab" class="text-2xl font-extrabold text-indigo-600 mt-1">0</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-          <div class="text-[11px] text-slate-500">待加強不熟字</div>
-          <div id="stat-week-unmastered" class="text-2xl font-extrabold text-[#F59E0B] mt-1">0</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-          <div class="text-[11px] text-slate-500">題型分析數</div>
-          <div id="stat-week-questions" class="text-2xl font-extrabold text-rose-600 mt-1">0</div>
+        <div class="pt-4 border-t border-muji-sand flex items-center justify-between text-xs text-muji-taupe">
+          <button id="btn-prev-s" class="hover:text-muji-ink transition">← 上一句</button>
+          <button id="btn-random-s" class="hover:text-muji-ink transition">隨機切換</button>
+          <button id="btn-next-s" class="hover:text-muji-ink transition">下一句 →</button>
         </div>
       </div>
 
-      <!-- 科目分布與 AI 行動 -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
-          <h3 class="text-sm font-bold text-[#312E81] mb-4">本週學習科目／弱點分布</h3>
-          <div id="weekly-subject-chart" class="space-y-3"></div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow flex flex-col justify-between gap-4">
-          <div>
-            <h3 class="text-sm font-bold text-[#312E81] mb-1">AI 週六總複習教練</h3>
-            <p class="text-xs text-slate-500 leading-relaxed">
-              彙整本週不熟單字、重複失敗次數與錯題紀錄，產生專屬弱點報告（可一鍵複製 Markdown 貼進 NotebookLM）與 5 題互動式暖身小測驗。
-            </p>
-          </div>
-          <div class="flex flex-col gap-2.5">
-            <button id="btn-generate-weekly-summary" class="w-full px-5 py-3 rounded-xl bg-[#312E81] hover:bg-indigo-900 text-white font-bold text-sm shadow transition active:scale-95">
-              ✨ 產生本週 AI 弱點與單字總結
-            </button>
-            <button id="btn-generate-weekly-quiz" class="w-full px-5 py-3 rounded-xl bg-[#F59E0B] hover:bg-amber-400 text-slate-900 font-bold text-sm shadow transition active:scale-95">
-              📝 生成 5 題週六總複習小測驗
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div id="weekly-ai-loading" class="hidden bg-white rounded-2xl p-8 text-center border border-indigo-100 card-shadow">
-        <div class="w-9 h-9 border-4 border-indigo-200 border-t-[#312E81] rounded-full animate-spin mx-auto mb-3"></div>
-        <p class="text-sm font-bold text-[#312E81]">AI 正在彙整本週學習紀錄與弱點...</p>
-      </div>
-      <div id="weekly-summary-output" class="hidden bg-white rounded-2xl p-5 sm:p-7 border border-indigo-200 card-shadow space-y-4"></div>
-      <div id="weekly-quiz-output" class="hidden bg-white rounded-2xl p-5 sm:p-7 border border-amber-200 card-shadow space-y-4"></div>
-
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
-        <h3 class="text-sm font-bold text-[#312E81] mb-3">🗂️ 歷史每週總結</h3>
-        <div id="weekly-history-list" class="space-y-2 text-xs text-slate-500">尚未產生歷史總結報告。</div>
-      </div>
-    </section>
-
-    <!-- ==================== 分頁 4：單字庫與紀錄 ==================== -->
-    <section id="tab-vocab" class="tab-panel hidden animate-fade space-y-5">
-      <!-- 頂部統計 -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-          <div class="text-[11px] text-slate-500">總單字數</div>
-          <div id="vstat-total" class="text-2xl font-extrabold text-[#312E81] mt-1">0</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-          <div class="text-[11px] text-slate-500">熟練率</div>
-          <div id="vstat-rate" class="text-2xl font-extrabold text-[#10B981] mt-1">0%</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-          <div class="text-[11px] text-slate-500">今日完成輪數</div>
-          <div id="vstat-rounds" class="text-2xl font-extrabold text-[#EF4444] mt-1">0 / 3</div>
-        </div>
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-          <div class="text-[11px] text-slate-500">連續打卡天數</div>
-          <div id="vstat-streak" class="text-2xl font-extrabold text-[#F59E0B] mt-1">0 天</div>
-        </div>
-      </div>
-
-      <!-- 搜尋篩選與手動新增 -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 card-shadow space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex flex-wrap gap-1.5" id="vocab-filter-btns">
-            <button data-filter="all" class="vfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-[#312E81] text-white">全部</button>
-            <button data-filter="unmastered" class="vfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">不熟（明日複習）</button>
-            <button data-filter="reviewing" class="vfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">複習中</button>
-            <button data-filter="mastered" class="vfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">已熟練</button>
-            <button data-filter="questions" class="vfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">錯題紀錄</button>
-          </div>
-          <input id="vocab-search-input" type="text" placeholder="搜尋單字、中文或考點..." class="w-full sm:w-60 rounded-xl border border-slate-300 px-3.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-
-        <form id="manual-add-vocab-form" class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-5 gap-2">
-          <input id="manual-word" type="text" required placeholder="英文單字 (例: confirm)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <input id="manual-meaning" type="text" required placeholder="中文解釋 (例: 確認)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <select id="manual-subject" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="單字">詞彙／單字</option>
-            <option value="文法">文法 Part 5/6</option>
-            <option value="閱讀">閱讀 Part 7</option>
-            <option value="聽力">聽力 Part 1-4</option>
-          </select>
-          <input id="manual-example" type="text" placeholder="簡短例句 (選填)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm transition">
-            + 新增單字
-          </button>
-        </form>
-      </div>
-
-      <!-- 單字／錯題清單 -->
-      <div id="vocab-list-container" class="space-y-3"></div>
-
-      <!-- JSON 備份與測試輔助 -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 class="text-sm font-bold text-slate-800">JSON 雙保險備份</h3>
-            <p class="text-[11px] text-slate-500">建議每週六總複習後順手匯出一份 `.json` 存進自己的雲端硬碟。</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-export-json" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#312E81] text-xs font-bold border border-indigo-200 transition">
-              ⬇ 匯出 JSON 備份
-            </button>
-            <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer transition">
-              ⬆ 匯入 JSON 還原
-              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
-            </label>
-          </div>
-        </div>
-
-        <details class="pt-3 border-t border-slate-100 text-xs">
-          <summary class="cursor-pointer font-semibold text-slate-500 hover:text-[#312E81]">
-            🛠 測試輔助：模擬隔日日期（驗證跨日複習關卡）
-          </summary>
-          <div class="mt-3 flex flex-wrap items-center gap-2 bg-purple-50 border border-purple-200 rounded-xl p-3">
-            <span class="text-purple-800 font-medium">目前日期偏移：<strong id="sim-offset-label">+0 天</strong></span>
-            <button id="btn-sim-next-day" class="px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white font-bold">
-              模擬前往隔日 (+1 天)
-            </button>
-            <button id="btn-sim-reset-day" class="px-3 py-1.5 rounded-lg bg-white border border-purple-300 text-purple-800 font-semibold">
-              恢復真實今天
-            </button>
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <!-- ==================== 分頁 5：雲端與設定 ==================== -->
-    <section id="tab-settings" class="tab-panel hidden animate-fade space-y-5">
-      <!-- Google 帳號與同步狀態卡片 -->
-      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 card-shadow space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-extrabold text-[#312E81] flex items-center gap-2">
-              <span>☁️</span> Firebase 雲端同步與 Google 帳號
-            </h2>
-            <p class="text-xs text-slate-500 mt-0.5">只儲存純文字單字、解析與打卡紀錄於 <code>users/{uid}/...</code>，保持 Spark 免費方案零費用。</p>
-          </div>
-          <span id="settings-sync-badge" class="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
-            未設定 Firebase
-          </span>
-        </div>
-
-        <!-- 已登入資訊 -->
-        <div id="auth-signed-in-box" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
-          <div class="flex items-center gap-3">
-            <img id="settings-user-photo" src="" alt="頭像" class="w-11 h-11 rounded-full border border-emerald-300 object-cover bg-white" />
-            <div>
-              <div id="settings-user-name" class="text-sm font-bold text-slate-900"></div>
-              <div id="settings-user-email" class="text-xs text-slate-600"></div>
-            </div>
-          </div>
-          <button id="btn-google-signout" class="px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold transition">
-            登出帳號
-          </button>
-        </div>
-
-        <!-- 未登入操作按鈕 -->
-        <div id="auth-signed-out-box" class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
-          <button id="btn-google-signin-popup" class="px-5 py-2.5 rounded-xl bg-[#312E81] hover:bg-indigo-900 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
-            <span>🔐</span> 使用 Google 帳號登入（彈窗）
-          </button>
-          <button id="btn-google-signin-redirect" class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-[#312E81] border border-indigo-200 font-bold text-xs sm:text-sm transition">
-            改用整頁跳轉登入（手機阻擋彈窗時使用）
-          </button>
-        </div>
-        <p id="auth-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
-
-        <!-- 手動合併／拉取按鈕 -->
-        <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2.5">
-          <button id="btn-merge-upload" class="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-bold shadow transition disabled:opacity-50" disabled>
-            ⬆ 將本機紀錄合併上傳至雲端
-          </button>
-          <button id="btn-pull-cloud" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition disabled:opacity-50" disabled>
-            ⬇ 從雲端重新下載覆蓋本機
-          </button>
-        </div>
-      </div>
-
-      <!-- Firebase 專案設定貼上區 -->
-      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 card-shadow space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm sm:text-base font-bold text-[#312E81]">1. Firebase Config 設定（選填，自動套用）</h3>
-          <span id="fb-config-source-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">來源：無</span>
-        </div>
-        <p class="text-xs text-slate-500">
-          可以直接貼上 Firebase 主控台複製的整段 <code>const firebaseConfig = { ... };</code> 或純 JSON 物件，程式會自動解析並儲存在本機，不會上傳至 GitHub。
-        </p>
-        <textarea id="input-firebase-config" rows="4" placeholder='貼上 const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", ... };' class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-        <div class="flex flex-wrap gap-2">
-          <button id="btn-save-fb-config" class="px-4 py-2 rounded-xl bg-[#312E81] hover:bg-indigo-900 text-white text-xs font-bold transition">
-            儲存並重新連線 Firebase
-          </button>
-          <button id="btn-clear-fb-config" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-            清除自訂設定／回到檔案內建設定
-          </button>
-        </div>
-      </div>
-
-      <!-- Gemini API 金鑰安全設定 -->
-      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 card-shadow space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm sm:text-base font-bold text-[#312E81]">2. Gemini API 金鑰與模型管理（只存目前裝置本機）</h3>
-          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#312E81] border border-indigo-100">預設：gemini-3.5-flash-lite</span>
-        </div>
-        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-          🔒 <strong>安全保證：</strong>這組金鑰與模型選擇只會儲存在目前這台裝置的瀏覽器本機（<code>localStorage</code>），<strong>絕對不會上傳到 Firebase 雲端或 GitHub</strong>。
-        </div>
-
-        <!-- API 金鑰輸入列 -->
-        <div class="space-y-1.5">
-          <label class="block text-xs font-bold text-slate-700">Gemini API 金鑰</label>
-          <div class="flex gap-2">
-            <input id="input-gemini-key" type="password" placeholder="貼上你的 AIzaSy... 或 AQ... 金鑰" class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <button id="btn-toggle-key-vis" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 shrink-0">顯示</button>
-          </div>
-        </div>
-
-        <!-- 一鍵讀取可用模型下拉選單 + 手動微調輸入框（雙向同步） -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <label class="block text-xs font-bold text-slate-700">可用模型下拉選單</label>
-              <button id="btn-fetch-models" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#312E81] border border-indigo-200 text-[11px] font-bold transition">
-                🔍 一鍵讀取可用模型
-              </button>
-            </div>
-            <select id="select-gemini-model" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（預設）</option>
-              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-            </select>
-          </div>
-          <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-slate-700">目前選用模型代號（可手動微調，勿含 models/）</label>
-            <input id="input-gemini-model" type="text" value="gemini-3.5-flash-lite" placeholder="例如：gemini-3.5-flash-lite" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-        </div>
-
-        <!-- 儲存、測試連線與清除按鈕 -->
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button id="btn-save-gemini" type="button" class="px-4 py-2.5 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold transition active:scale-95">
-            💾 儲存設定
-          </button>
-          <button id="btn-test-gemini" type="button" class="px-4 py-2.5 rounded-xl bg-[#312E81] hover:bg-indigo-900 text-white text-xs sm:text-sm font-bold transition active:scale-95">
-            🧪 測試連線
-          </button>
-          <button id="btn-clear-gemini" type="button" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold transition">
-            清除本機金鑰
-          </button>
-        </div>
-
-        <!-- 測試連線與讀取模型結果回饋框 -->
-        <div id="gemini-status-box" class="hidden rounded-xl p-3 text-xs leading-relaxed border"></div>
-      </div>
-
-      <!-- 偏好設定與安全提醒 -->
-      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 card-shadow space-y-4">
+      <!-- 簡易跟讀自檢 -->
+      <div class="soft-card rounded-2xl p-5 space-y-3">
         <div class="flex items-center justify-between">
-          <div>
-            <h3 class="text-sm font-bold text-slate-800">番茄鐘結束提示音</h3>
-            <p class="text-[11px] text-slate-500">倒數完成時使用 Web Audio API 播放溫和和弦提示音。</p>
-          </div>
-          <label class="inline-flex items-center cursor-pointer">
-            <input id="toggle-sound-effect" type="checkbox" checked class="w-5 h-5 rounded text-[#312E81] focus:ring-indigo-500" />
-          </label>
-        </div>
-
-        <div class="pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1.5 leading-relaxed">
-          <p class="font-bold text-slate-800">📌 Firestore 安全規則建議（鎖定個人帳號）：</p>
-          <pre class="bg-slate-900 text-slate-100 p-3 rounded-xl text-[11px] overflow-x-auto">rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{userId}/{collection=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-  }
-}</pre>
-          <p class="text-[11px] text-slate-500">• 圖片與錄音檔不會寫入 Firestore，只保留純文字整理結果。<br/>• 建議每週六總複習後仍按一次「匯出 JSON 備份」留存雙保險。</p>
-        </div>
-
-        <div class="pt-3 border-t border-slate-100 flex justify-end">
-          <button id="btn-reset-local-all" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
-            🗑 重置全部本機資料
+          <span class="text-xs font-medium text-muji-bark">口說辨識對照（選用）</span>
+          <button id="btn-rec" class="px-4 py-1.5 rounded-full bg-muji-clay/90 hover:bg-muji-clay text-white text-xs font-medium transition">
+            開始跟讀
           </button>
         </div>
+        <p id="rec-output" class="text-xs text-muji-taupe min-h-[20px]">點擊「開始跟讀」對著麥克風念一遍，系統會幫你標出讀對的單字。</p>
+        <div id="rec-diff" class="flex flex-wrap gap-1.5 text-sm font-medium"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 3：單字本與同步 ==================== -->
+    <section id="tab-notes" class="tab-panel hidden animate-fade space-y-5">
+      <!-- 極簡統計 -->
+      <div class="flex items-center justify-between text-xs text-muji-taupe px-1">
+        <span id="notes-stat">共 0 個單字 · 0 個待複習</span>
+        <span id="sync-label">本機儲存</span>
+      </div>
+
+      <!-- 快速新增 -->
+      <form id="notes-add-form" class="soft-card rounded-2xl p-4 flex flex-col sm:flex-row gap-2.5">
+        <input id="n-word" type="text" required placeholder="單字 (例: schedule)" class="flex-1 rounded-xl border border-muji-oat bg-muji-bg/40 px-3 py-2 text-sm focus:outline-none focus:border-muji-bark" />
+        <input id="n-meaning" type="text" required placeholder="中文 (例: 行程)" class="flex-1 rounded-xl border border-muji-oat bg-muji-bg/40 px-3 py-2 text-sm focus:outline-none focus:border-muji-bark" />
+        <button type="submit" class="px-5 py-2 rounded-xl bg-muji-bark text-white text-xs font-medium shrink-0 hover:bg-muji-ink transition">
+          新增
+        </button>
+      </form>
+
+      <!-- 單字列表 -->
+      <div id="notes-list" class="space-y-2.5"></div>
+
+      <!-- 底部極簡工具 -->
+      <div class="pt-4 border-t border-muji-sand flex flex-wrap items-center justify-between gap-3 text-xs text-muji-taupe">
+        <div class="flex gap-4">
+          <button id="btn-export" class="hover:text-muji-ink underline underline-offset-4">匯出備份</button>
+          <label class="hover:text-muji-ink underline underline-offset-4 cursor-pointer">
+            匯入備份
+            <input id="input-import" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btn-demo" class="hover:text-muji-ink underline underline-offset-4">載入範例</button>
+        </div>
+        <span id="week-hint">每週六 13:00 總複習</span>
       </div>
     </section>
 
   </main>
 
-  <!-- 自訂 Toast 通知與確認 Modal -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- 溫柔小提示 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-muji-ink text-white text-xs shadow-lg transition"></div>
 
-  <div id="custom-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-200 space-y-4">
-      <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">確認操作</h3>
-      <p id="confirm-modal-message" class="text-sm text-slate-600"></p>
-      <div class="flex justify-end gap-2">
-        <button id="confirm-modal-cancel" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">取消</button>
-        <button id="confirm-modal-ok" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">確定執行</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 編輯單字 Modal -->
-  <div id="edit-vocab-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-3">
-      <h3 class="text-base font-bold text-[#312E81]">編輯單字</h3>
-      <input type="hidden" id="edit-vocab-id" />
-      <input id="edit-vocab-word" type="text" placeholder="英文單字" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-      <input id="edit-vocab-meaning" type="text" placeholder="中文解釋" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-      <input id="edit-vocab-example" type="text" placeholder="英文例句" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-      <select id="edit-vocab-status" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
-        <option value="unmastered">不熟（明日複習）</option>
-        <option value="reviewing">複習中</option>
-        <option value="mastered">已熟練</option>
-      </select>
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="edit-vocab-cancel" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">取消</button>
-        <button id="edit-vocab-save" class="px-4 py-2 rounded-xl bg-[#312E81] text-white text-xs font-bold">儲存變更</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 應用程式主邏輯（Firebase v10.12.2 Modular CDN） ==================== -->
   <script type="module">
-    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
-      signOut, onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore, doc, setDoc, getDoc, deleteDoc, collection, onSnapshot, getDocs
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // ★ 使用者自訂 Firebase 設定區（已直接內建，手機與電腦打開即可連線登入）
-    // =========================================================================
-    const USER_FIREBASE_CONFIG = {
+    // 已內建你的 Firebase 設定（只同步純文字單字與打卡次數，免 API 金鑰）
+    const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCGe1F3krwTKrVbTdVvXO-bjCA1HwXKfd0",
       authDomain: "toeic-coach-ab844.firebaseapp.com",
       projectId: "toeic-coach-ab844",
@@ -982,2112 +320,519 @@ service cloud.firestore {
       measurementId: "G-PVTHXJZX9Q"
     };
 
-    // 常數定義
-    const STORAGE_KEY = 'toeic_45min_coach_v2_local';
-    const FB_CONFIG_KEY = 'toeic_firebase_config';
-    const GEMINI_KEY_STORAGE = 'toeic_gemini_api_key';
-    const GEMINI_MODEL_STORAGE = 'toeic_gemini_model';
-    const POMODORO_SECONDS = 15 * 60;
-    const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 96;
-
-    const DEFAULT_SHADOW_SENTENCES = [
-      { id: 'def1', en: 'Please confirm your meeting schedule today.', zh: '請確認你今天的會議行程。', focus: 'confirm, schedule', accent: 'en-US' },
-      { id: 'def2', en: 'We need to postpone the budget review.', zh: '我們需要將預算審查延後。', focus: 'postpone, budget', accent: 'en-GB' },
-      { id: 'def3', en: 'The office manager is available right now.', zh: '辦公室經理現在有空。', focus: 'manager, available', accent: 'en-AU' },
-      { id: 'def4', en: 'Could you send the invoice by Friday?', zh: '你能在週五前寄出請款單嗎？', focus: 'invoice', accent: 'en-US' },
-      { id: 'def5', en: 'Our flight was delayed due to rain.', zh: '我們的班機因為下雨延誤了。', focus: 'delayed, due to', accent: 'en-GB' },
-      { id: 'def6', en: 'Please attach the report to your email.', zh: '請將報告附加在你的電子郵件中。', focus: 'attach, report', accent: 'en-AU' },
-    ];
-
+    const STORE_KEY = 'toeic_muji_v1';
+    const ROUND_SECONDS = 15 * 60;
+    const RING_LEN = 2 * Math.PI * 98;
     const ACCENTS = [
-      { code: 'en-US', label: '🇺🇸 美國腔 (en-US)' },
-      { code: 'en-GB', label: '🇬🇧 英國腔 (en-GB)' },
-      { code: 'en-AU', label: '🇦🇺 澳洲腔 (en-AU)' },
+      { code: 'en-US', name: '美國腔' },
+      { code: 'en-GB', name: '英國腔' },
+      { code: 'en-AU', name: '澳洲腔' },
+    ];
+    const DEFAULT_SENTENCES = [
+      { en: 'Please confirm your meeting schedule today.', zh: '請確認你今天的會議行程。', accent: 'en-US' },
+      { en: 'We need to postpone the budget review.', zh: '我們需要將預算審查延後。', accent: 'en-GB' },
+      { en: 'The office manager is available right now.', zh: '辦公室經理現在有空。', accent: 'en-AU' },
+      { en: 'Could you send the invoice by Friday?', zh: '你能在週五前寄出請款單嗎？', accent: 'en-US' },
+      { en: 'Our flight was delayed due to rain.', zh: '我們的班機因為下雨延誤了。', accent: 'en-GB' },
+      { en: 'Please attach the report to your email.', zh: '請將報告附加在你的電子郵件中。', accent: 'en-AU' },
     ];
 
-    // 狀態變數
-    let appState = loadLocalState();
-    let fbApp = null;
-    let fbAuth = null;
-    let fbDb = null;
+    let state = loadLocal();
+    let timer = null;
+    let timeLeft = ROUND_SECONDS;
+    let isRunning = false;
+    let subject = '單字';
+    let sIdx = 0;
+    let rate = 0.85;
+    let blind = false;
+    let reviewQueue = [];
     let currentUser = null;
+    let db = null;
+    let auth = null;
     let unsubWords = null;
     let unsubSessions = null;
-    let unsubNotes = null;
-    let syncStatus = 'unconfigured'; // 'unconfigured' | 'offline' | 'syncing' | 'synced' | 'error'
+    let rec = null;
 
-    let timerInterval = null;
-    let timeLeft = POMODORO_SECONDS;
-    let isTimerRunning = false;
-    let selectedSubject = '單字';
-    let currentReviewQueue = [];
-    let currentReviewItem = null;
-    let uploadedImageBase64 = null;
-    let uploadedImageMime = null;
-    let currentShadowIdx = 0;
-    let speechRate = 0.85;
-    let mediaRecorder = null;
-    let audioChunks = [];
-    let recognition = null;
-    let liveTranscript = '';
-    let lastRecordedAudioBlob = null;
-    let currentVocabFilter = 'all';
-    let lastWeeklyMarkdown = '';
-
-    // =========================================================================
-    // 1. 本地資料讀寫與本地時區日期（避免 UTC+8 換日誤差）
-    // =========================================================================
-    function createEmptyState() {
-      return {
-        vocab: [],           // 對應 Firestore: users/{uid}/words/{wordId}
-        questions: [],       // 對應 Firestore: users/{uid}/notes/{noteId}
-        dailyLogs: {},       // 對應 Firestore: users/{uid}/sessions/{dateStr}
-        shadowSentences: [...DEFAULT_SHADOW_SENTENCES],
-        weeklySummaries: [], // 對應 Firestore: users/{uid}/notes/weekly_{id}
-        dayOffset: 0,
-        soundEnabled: true,
-      };
-    }
-
-    function loadLocalState() {
+    function loadLocal() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return createEmptyState();
-        return { ...createEmptyState(), ...JSON.parse(raw) };
-      } catch (e) {
-        return createEmptyState();
-      }
-    }
-
-    function saveLocalState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return JSON.parse(raw);
       } catch (e) {}
-      updateHeaderBadges();
+      return { words: [], logs: {} };
     }
-
-    function getLocalNow() {
+    function saveLocal() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+      updateHeader();
+    }
+    function todayKey() {
       const d = new Date();
-      if (appState.dayOffset) d.setDate(d.getDate() + appState.dayOffset);
-      return d;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
-
-    function formatLocalDateKey(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+    function getTodayLog() {
+      const k = todayKey();
+      if (!state.logs[k]) state.logs[k] = { rounds: 0, finished: false, reviewDone: false };
+      return state.logs[k];
     }
-
-    function getTodayKey() { return formatLocalDateKey(getLocalNow()); }
-    function getYesterdayKey() {
-      const d = getLocalNow();
-      d.setDate(d.getDate() - 1);
-      return formatLocalDateKey(d);
-    }
-
-    function ensureTodayLog() {
-      const key = getTodayKey();
-      if (!appState.dailyLogs[key]) {
-        appState.dailyLogs[key] = {
-          dateStr: key,
-          roundsCompleted: 0,
-          minutes: 0,
-          finished: false,
-          reviewSkipped: false,
-          newVocabCount: 0,
-          analyzedQuestionsCount: 0,
-          subjects: { 單字: 0, 聽力: 0, 文法: 0, 閱讀: 0 },
-          updatedAt: Date.now(),
-        };
-      }
-      return appState.dailyLogs[key];
-    }
-
-    function calculateStreak() {
-      let streak = 0;
-      const d = getLocalNow();
-      for (let i = 0; i < 365; i++) {
-        const key = formatLocalDateKey(d);
-        const log = appState.dailyLogs[key];
-        if (log && log.roundsCompleted > 0) streak++;
-        else if (i === 0) { /* 今日尚未打卡不中斷連續 */ }
-        else break;
-        d.setDate(d.getDate() - 1);
-      }
-      return streak;
-    }
-
-    function getCurrentWeekDates() {
-      const now = getLocalNow();
-      const dayOfWeek = now.getDay(); // 0=日, 6=六
-      const sunday = new Date(now);
-      sunday.setHours(0, 0, 0, 0);
-      sunday.setDate(now.getDate() - dayOfWeek);
-      return Array.from({ length: 7 }, (_, i) => {
-        const dd = new Date(sunday);
-        dd.setDate(sunday.getDate() + i);
-        return dd;
-      });
-    }
-
-    // =========================================================================
-    // 2. Firebase Config 偵測與解析（三重優先順序）
-    // =========================================================================
-    function resolveFirebaseConfig() {
-      // 1. 使用者手動貼上 (localStorage)
-      try {
-        const saved = localStorage.getItem(FB_CONFIG_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.apiKey && parsed.projectId) {
-            return { config: parsed, source: '手動貼上（本機）' };
-          }
-        }
-      } catch (e) {}
-
-      // 2. 檔案內建 USER_FIREBASE_CONFIG
-      if (USER_FIREBASE_CONFIG.apiKey && USER_FIREBASE_CONFIG.projectId) {
-        return { config: USER_FIREBASE_CONFIG, source: '檔案內建設定' };
-      }
-
-      // 3. 環境注入 __firebase_config
-      try {
-        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          const envCfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
-          if (envCfg && envCfg.apiKey && envCfg.projectId) {
-            return { config: envCfg, source: '預覽環境注入' };
-          }
-        }
-      } catch (e) {}
-
-      return { config: null, source: '無' };
-    }
-
-    function extractFirebaseConfig(rawText) {
-      const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
-      // 先嘗試直接 JSON.parse
-      try {
-        const direct = JSON.parse(rawText);
-        if (direct && direct.apiKey && direct.projectId) {
-          const out = {};
-          keys.forEach(k => { if (direct[k]) out[k] = String(direct[k]).trim(); });
-          return out;
-        }
-      } catch (e) {}
-
-      // 以正規表達式擷取 JS 物件片段（支援 const firebaseConfig = { apiKey: "..." }）
-      const result = {};
-      keys.forEach(k => {
-        const re = new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`);
-        const m = rawText.match(re);
-        if (m && m[1]) result[k] = m[1].trim();
-      });
-      if (result.apiKey && result.projectId) return result;
-      return null;
-    }
-
-    function updateSyncBadges(status, labelOverride = '') {
-      syncStatus = status;
-      const styles = {
-        unconfigured: { cls: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400', text: '未設定 Firebase' },
-        offline: { cls: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500', text: '本機離線模式' },
-        syncing: { cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500 animate-pulse', text: '同步中...' },
-        synced: { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500', text: '已同步雲端' },
-        error: { cls: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500', text: '連線錯誤' },
-      };
-      const st = styles[status] || styles.offline;
-      const text = labelOverride || st.text;
-
-      const hBadge = document.getElementById('header-sync-badge');
-      hBadge.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold border cursor-pointer ${st.cls}`;
-      hBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span><span>${escapeHtml(text)}</span>`;
-
-      const sBadge = document.getElementById('settings-sync-badge');
-      sBadge.className = `self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${st.cls}`;
-      sBadge.innerHTML = `<span class="w-2 h-2 rounded-full ${st.dot}"></span><span>${escapeHtml(text)}</span>`;
-
-      updateStatusBanner();
-    }
-
-    function updateStatusBanner() {
-      const banner = document.getElementById('status-banner');
-      const txt = document.getElementById('status-banner-text');
-      const hasGemini = Boolean(getGeminiApiKey());
-      if (syncStatus === 'unconfigured' || syncStatus === 'offline') {
-        banner.classList.remove('hidden');
-        txt.textContent = !hasGemini
-          ? '目前為「本機離線模式」，且尚未填入 Gemini API 金鑰。前往「雲端與設定」即可啟用雲端同步與 AI 教學分析。'
-          : '目前為「本機離線模式」，資料儲存在這台裝置的瀏覽器。前往「雲端與設定」登入 Google 帳號即可跨裝置自動同步。';
-      } else if (!hasGemini) {
-        banner.classList.remove('hidden');
-        txt.textContent = '已連線雲端，但尚未填入「Gemini API 金鑰」。填入後即可使用 AI 單字解析、錯題分析與發音教練。';
-      } else {
-        banner.classList.add('hidden');
-      }
-    }
-
-    async function initFirebase() {
-      const { config, source } = resolveFirebaseConfig();
-      document.getElementById('fb-config-source-badge').textContent = `來源：${source}`;
-
-      // 清理舊的監聽器
-      detachFirestoreListeners();
-
-      if (!config) {
-        currentUser = null;
-        fbApp = null;
-        fbAuth = null;
-        fbDb = null;
-        updateAuthUI(null);
-        updateSyncBadges('unconfigured');
-        return;
-      }
-
-      try {
-        // 若之前已初始化，先清除以支援動態換設定重連
-        const existing = getApps();
-        for (const a of existing) {
-          await deleteApp(a);
-        }
-        fbApp = initializeApp(config);
-        fbAuth = getAuth(fbApp);
-        fbDb = getFirestore(fbApp);
-        updateSyncBadges('offline', '尚未登入雲端');
-
-        // 處理 Redirect 登入回傳結果
-        getRedirectResult(fbAuth).catch(err => {
-          showAuthError(err);
-        });
-
-        onAuthStateChanged(fbAuth, (user) => {
-          currentUser = user;
-          updateAuthUI(user);
-          if (user) {
-            attachFirestoreListeners(user.uid);
-          } else {
-            detachFirestoreListeners();
-            updateSyncBadges('offline', '尚未登入雲端');
-          }
-        });
-      } catch (err) {
-        updateSyncBadges('error');
-        showAuthError(err);
-      }
-    }
-
-    function showAuthError(err) {
-      const el = document.getElementById('auth-error-msg');
-      el.textContent = `登入或連線訊息：${err?.message || err}`;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
       el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
     }
 
-    function updateAuthUI(user) {
-      const signedInBox = document.getElementById('auth-signed-in-box');
-      const signedOutBox = document.getElementById('auth-signed-out-box');
-      const mergeBtn = document.getElementById('btn-merge-upload');
-      const pullBtn = document.getElementById('btn-pull-cloud');
-      const headerAvatar = document.getElementById('btn-header-avatar');
-
-      if (user) {
-        signedInBox.classList.remove('hidden');
-        signedOutBox.classList.add('hidden');
-        mergeBtn.disabled = false;
-        pullBtn.disabled = false;
-        headerAvatar.classList.remove('hidden');
-        headerAvatar.classList.add('flex');
-
-        const photo = user.photoURL || 'https://placehold.co/80x80/312E81/FFFFFF?text=U';
-        const name = user.displayName || 'Google 使用者';
-        document.getElementById('settings-user-photo').src = photo;
-        document.getElementById('settings-user-name').textContent = name;
-        document.getElementById('settings-user-email').textContent = user.email || user.uid;
-        document.getElementById('header-user-photo').src = photo;
-        document.getElementById('header-user-name').textContent = name;
-      } else {
-        signedInBox.classList.add('hidden');
-        signedOutBox.classList.remove('hidden');
-        mergeBtn.disabled = true;
-        pullBtn.disabled = true;
-        headerAvatar.classList.add('hidden');
-        headerAvatar.classList.remove('flex');
-      }
-    }
-
-    function detachFirestoreListeners() {
-      if (unsubWords) { unsubWords(); unsubWords = null; }
-      if (unsubSessions) { unsubSessions(); unsubSessions = null; }
-      if (unsubNotes) { unsubNotes(); unsubNotes = null; }
-    }
-
-    // Firestore 即時同步監聽：
-    // 路徑結構：
-    // - users/{uid}/words/{wordId}
-    // - users/{uid}/sessions/{dateStr}
-    // - users/{uid}/notes/{noteId}
-    // - users/{uid}/meta/profile
-    function attachFirestoreListeners(uid) {
-      detachFirestoreListeners();
-      updateSyncBadges('syncing');
-
-      unsubWords = onSnapshot(collection(fbDb, 'users', uid, 'words'), (snap) => {
-        if (!snap.empty) {
-          const list = [];
-          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
-          list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-          appState.vocab = list;
-          saveLocalState();
-          renderVocabList();
-        }
-        updateSyncBadges('synced');
-      }, (err) => {
-        updateSyncBadges('error');
-        console.warn('words listener error', err);
-      });
-
-      unsubSessions = onSnapshot(collection(fbDb, 'users', uid, 'sessions'), (snap) => {
-        snap.forEach(d => {
-          appState.dailyLogs[d.id] = { dateStr: d.id, ...d.data() };
-        });
-        saveLocalState();
-        updateHeaderBadges();
-        renderWeeklyTab();
-      }, (err) => console.warn('sessions listener error', err));
-
-      unsubNotes = onSnapshot(collection(fbDb, 'users', uid, 'notes'), (snap) => {
-        const qs = [];
-        const ws = [];
-        snap.forEach(d => {
-          const data = { id: d.id, ...d.data() };
-          if (data.noteKind === 'weekly') ws.push(data);
-          else qs.push(data);
-        });
-        qs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-        ws.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-        if (qs.length > 0) appState.questions = qs;
-        if (ws.length > 0) appState.weeklySummaries = ws;
-        saveLocalState();
-        renderWeeklyHistory();
-      }, (err) => console.warn('notes listener error', err));
-    }
-
-    // 單筆寫入 Firestore（非阻塞、失敗不當機）
-    async function syncWordToCloud(wordObj) {
-      if (!currentUser || !fbDb) return;
+    function initFirebase() {
       try {
-        updateSyncBadges('syncing');
-        const payload = { ...wordObj, updatedAt: Date.now() };
-        await setDoc(doc(fbDb, 'users', currentUser.uid, 'words', wordObj.id), payload, { merge: true });
-        updateSyncBadges('synced');
-      } catch (e) {
-        updateSyncBadges('error');
-      }
-    }
-
-    async function deleteWordFromCloud(wordId) {
-      if (!currentUser || !fbDb) return;
-      try {
-        updateSyncBadges('syncing');
-        await deleteDoc(doc(fbDb, 'users', currentUser.uid, 'words', wordId));
-        updateSyncBadges('synced');
-      } catch (e) {
-        updateSyncBadges('error');
-      }
-    }
-
-    async function syncSessionToCloud(dateStr, logObj) {
-      if (!currentUser || !fbDb) return;
-      try {
-        updateSyncBadges('syncing');
-        await setDoc(doc(fbDb, 'users', currentUser.uid, 'sessions', dateStr), { ...logObj, updatedAt: Date.now() }, { merge: true });
-        updateSyncBadges('synced');
-      } catch (e) {
-        updateSyncBadges('error');
-      }
-    }
-
-    async function syncNoteToCloud(noteObj, noteKind = 'question') {
-      if (!currentUser || !fbDb) return;
-      try {
-        updateSyncBadges('syncing');
-        await setDoc(doc(fbDb, 'users', currentUser.uid, 'notes', noteObj.id), { ...noteObj, noteKind, updatedAt: Date.now() }, { merge: true });
-        updateSyncBadges('synced');
-      } catch (e) {
-        updateSyncBadges('error');
-      }
-    }
-
-    // 本機資料合併上傳至雲端（依單字小寫去重，較新者覆蓋）
-    async function mergeLocalToCloud() {
-      if (!currentUser || !fbDb) return showToast('請先登入 Google 帳號', 'warning');
-      try {
-        updateSyncBadges('syncing');
-        const uid = currentUser.uid;
-        const cloudSnap = await getDocs(collection(fbDb, 'users', uid, 'words'));
-        const cloudMap = new Map();
-        cloudSnap.forEach(d => {
-          const data = { id: d.id, ...d.data() };
-          cloudMap.set((data.word || '').toLowerCase(), data);
-        });
-
-        let uploaded = 0;
-        for (const w of appState.vocab) {
-          const key = (w.word || '').toLowerCase();
-          const existing = cloudMap.get(key);
-          if (!existing || (w.updatedAt || 0) >= (existing.updatedAt || 0)) {
-            const targetId = existing ? existing.id : w.id;
-            await setDoc(doc(fbDb, 'users', uid, 'words', targetId), { ...w, id: targetId, updatedAt: w.updatedAt || Date.now() }, { merge: true });
-            uploaded++;
+        const app = initializeApp(FIREBASE_CONFIG);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          const btn = document.getElementById('btn-auth-toggle');
+          const lbl = document.getElementById('sync-label');
+          if (user) {
+            btn.textContent = '已同步 · 登出';
+            lbl.textContent = '雲端同步中';
+            attachListeners(user.uid);
+          } else {
+            btn.textContent = '登入同步';
+            lbl.textContent = '本機儲存';
+            if (unsubWords) unsubWords();
+            if (unsubSessions) unsubSessions();
           }
-        }
-        for (const [dKey, log] of Object.entries(appState.dailyLogs)) {
-          await setDoc(doc(fbDb, 'users', uid, 'sessions', dKey), { ...log, updatedAt: Date.now() }, { merge: true });
-        }
-        for (const q of appState.questions) {
-          await setDoc(doc(fbDb, 'users', uid, 'notes', q.id), { ...q, noteKind: 'question', updatedAt: Date.now() }, { merge: true });
-        }
-        for (const ws of appState.weeklySummaries) {
-          await setDoc(doc(fbDb, 'users', uid, 'notes', ws.id), { ...ws, noteKind: 'weekly', updatedAt: Date.now() }, { merge: true });
-        }
-        await setDoc(doc(fbDb, 'users', uid, 'meta', 'profile'), {
-          displayName: currentUser.displayName || '',
-          email: currentUser.email || '',
-          lastMergedAt: Date.now(),
-        }, { merge: true });
-
-        updateSyncBadges('synced');
-        showToast(`合併上傳完成！已同步 ${uploaded} 筆單字與所有打卡紀錄`, 'success');
+        });
       } catch (e) {
-        updateSyncBadges('error');
-        showToast('合併上傳失敗：' + e.message, 'error');
+        console.warn('Firebase init skipped', e);
       }
     }
 
-    async function pullCloudToLocal() {
-      if (!currentUser || !fbDb) return showToast('請先登入 Google 帳號', 'warning');
-      try {
-        updateSyncBadges('syncing');
-        const uid = currentUser.uid;
-        const wSnap = await getDocs(collection(fbDb, 'users', uid, 'words'));
-        const words = [];
-        wSnap.forEach(d => words.push({ id: d.id, ...d.data() }));
-        appState.vocab = words;
-
-        const sSnap = await getDocs(collection(fbDb, 'users', uid, 'sessions'));
-        const logs = {};
-        sSnap.forEach(d => logs[d.id] = { dateStr: d.id, ...d.data() });
-        appState.dailyLogs = logs;
-
-        const nSnap = await getDocs(collection(fbDb, 'users', uid, 'notes'));
-        const qs = [];
-        const ws = [];
-        nSnap.forEach(d => {
-          const data = { id: d.id, ...d.data() };
-          if (data.noteKind === 'weekly') ws.push(data);
-          else qs.push(data);
-        });
-        appState.questions = qs;
-        appState.weeklySummaries = ws;
-
-        saveLocalState();
-        renderVocabList();
-        renderWeeklyTab();
-        refreshCheckinStage();
-        updateSyncBadges('synced');
-        showToast('已從雲端重新下載並覆蓋本機資料！', 'success');
-      } catch (e) {
-        updateSyncBadges('error');
-        showToast('下載失敗：' + e.message, 'error');
-      }
-    }
-
-    // =========================================================================
-    // 3. Gemini API 金鑰管理與呼叫封裝（只存本機）
-    // =========================================================================
-    const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-
-    function getGeminiApiKey() {
-      return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-    }
-    function getGeminiModel() {
-      const saved = (localStorage.getItem(GEMINI_MODEL_STORAGE) || '').trim();
-      return (saved || DEFAULT_GEMINI_MODEL).replace(/^models\//i, '');
-    }
-
-    function showGeminiStatus(message, type = 'info') {
-      const box = document.getElementById('gemini-status-box');
-      if (!box) return;
-      const styles = {
-        success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
-        error: 'bg-rose-50 border-rose-200 text-rose-800',
-        warning: 'bg-amber-50 border-amber-200 text-amber-900',
-        info: 'bg-indigo-50 border-indigo-200 text-indigo-900',
-      };
-      box.className = `rounded-xl p-3 text-xs leading-relaxed border ${styles[type] || styles.info}`;
-      box.innerHTML = message;
-      box.classList.remove('hidden');
-    }
-
-    function getFriendlyGeminiError(status, detail = '') {
-      if (status === 401) {
-        return '<strong>401 未授權（UNAUTHENTICATED）：</strong>新建立的授權金鑰最多可能需要 <strong>約 1 分鐘</strong> 才會生效，請稍等片刻再按「測試連線」，或確認金鑰沒有複製錯誤。';
-      }
-      if (status === 400) {
-        return `<strong>400 金鑰無效或參數錯誤：</strong>請確認金鑰前後沒有多餘空白字元。${detail ? `<br/><span class="opacity-80">${escapeHtml(detail)}</span>` : ''}`;
-      }
-      if (status === 404) {
-        return `<strong>404 找不到或不再支援此模型：</strong>請點擊上方的「<strong>🔍 一鍵讀取可用模型</strong>」，直接從你的金鑰清單裡挑選支援 <code>generateContent</code> 的模型，再按「儲存設定」。`;
-      }
-      if (status === 429) {
-        return '<strong>429 超過免費額度上限：</strong>短時間請求太頻繁，請等 1 分鐘後再試，或改選較輕量的 Flash-Lite 模型。';
-      }
-      return `<strong>API 回應錯誤 (${status})：</strong>${escapeHtml(detail || '請檢查網路連線與金鑰設定。')}`;
-    }
-
-    // 一鍵讀取目前 API 金鑰真正可用的模型清單（自動過濾非對話模型）
-    async function fetchAvailableModels() {
-      const apiKey = document.getElementById('input-gemini-key').value.trim() || getGeminiApiKey();
-      if (!apiKey) {
-        showGeminiStatus('請先在上方輸入你的 <strong>Gemini API 金鑰</strong>，再點擊「一鍵讀取可用模型」。', 'warning');
-        return;
-      }
-
-      const btn = document.getElementById('btn-fetch-models');
-      btn.disabled = true;
-      btn.textContent = '⏳ 讀取中...';
-      showGeminiStatus('正在向 Google 查詢這把金鑰目前可用的模型清單...', 'info');
-
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-        if (!res.ok) {
-          let detail = '';
-          try { detail = (await res.json())?.error?.message || ''; } catch (e) {}
-          showGeminiStatus(getFriendlyGeminiError(res.status, detail), 'error');
-          return;
+    function attachListeners(uid) {
+      if (unsubWords) unsubWords();
+      if (unsubSessions) unsubSessions();
+      unsubWords = onSnapshot(collection(db, 'users', uid, 'words'), (snap) => {
+        if (!snap.empty) {
+          const arr = [];
+          snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+          arr.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          state.words = arr;
+          saveLocal();
+          renderNotes();
         }
-        const data = await res.json();
-        const rawModels = Array.isArray(data.models) ? data.models : [];
-        const excludeRe = /(embedding|aqa|tts|imagen|veo)/i;
-
-        let filtered = rawModels
-          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-          .map(m => ({
-            id: String(m.name || '').replace(/^models\//i, '').trim(),
-            displayName: m.displayName || '',
-          }))
-          .filter(m => m.id && !excludeRe.test(m.id));
-
-        // 優先將 gemini-*-flash* 排在最前面
-        filtered.sort((a, b) => {
-          const aFlash = /gemini.*flash/i.test(a.id) ? 0 : 1;
-          const bFlash = /gemini.*flash/i.test(b.id) ? 0 : 1;
-          if (aFlash !== bFlash) return aFlash - bFlash;
-          return a.id.localeCompare(b.id);
-        });
-
-        if (filtered.length === 0) {
-          showGeminiStatus('這把金鑰目前沒有回傳支援 <code>generateContent</code> 的對話模型，請確認金鑰權限或稍後重試。', 'warning');
-          return;
-        }
-
-        const selectEl = document.getElementById('select-gemini-model');
-        const inputEl = document.getElementById('input-gemini-model');
-        const currentVal = inputEl.value.trim().replace(/^models\//i, '');
-
-        selectEl.innerHTML = '';
-        filtered.forEach(m => {
-          const opt = document.createElement('option');
-          opt.value = m.id;
-          opt.textContent = m.displayName && m.displayName !== m.id ? `${m.id} (${m.displayName})` : m.id;
-          selectEl.appendChild(opt);
-        });
-
-        // 若原本選的也在清單內就保留，否則自動選第一筆最推薦的 Flash 模型
-        const matched = filtered.find(m => m.id === currentVal);
-        const nextModel = matched ? matched.id : filtered[0].id;
-        selectEl.value = nextModel;
-        inputEl.value = nextModel;
-
-        showGeminiStatus(`✅ 成功讀取 <strong>${filtered.length}</strong> 個可用模型！已為你排好推薦順序並選取 <code>${escapeHtml(nextModel)}</code>，別忘了按下「<strong>💾 儲存設定</strong>」。`, 'success');
-        showToast(`已載入 ${filtered.length} 個可用模型`, 'success');
-      } catch (err) {
-        showGeminiStatus(`讀取模型清單失敗：${escapeHtml(err.message)}`, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '🔍 一鍵讀取可用模型';
-      }
-    }
-
-    // 測試當前金鑰與模型是否能正常連線
-    async function testGeminiConnection() {
-      const apiKey = document.getElementById('input-gemini-key').value.trim() || getGeminiApiKey();
-      const model = (document.getElementById('input-gemini-model').value.trim() || DEFAULT_GEMINI_MODEL).replace(/^models\//i, '');
-      if (!apiKey) {
-        showGeminiStatus('請先輸入 <strong>Gemini API 金鑰</strong> 再進行測試。', 'warning');
-        return;
-      }
-
-      const btn = document.getElementById('btn-test-gemini');
-      btn.disabled = true;
-      btn.textContent = '⏳ 測試中...';
-      showGeminiStatus(`正在使用模型 <code>${escapeHtml(model)}</code> 發送測試請求...`, 'info');
-
-      try {
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: 'Reply with OK only.' }] }]
-          }),
-        });
-        if (!res.ok) {
-          let detail = '';
-          try { detail = (await res.json())?.error?.message || ''; } catch (e) {}
-          showGeminiStatus(getFriendlyGeminiError(res.status, detail), 'error');
-          return;
-        }
-        const data = await res.json();
-        const reply = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-        showGeminiStatus(`✅ <strong>連線成功！</strong>模型 <code>${escapeHtml(model)}</code> 正常運作中（測試回覆：${escapeHtml(reply || 'OK')}）。請點擊「💾 儲存設定」保留這組設定。`, 'success');
-        showToast('Gemini 連線測試成功！', 'success');
-      } catch (err) {
-        showGeminiStatus(`連線失敗：${escapeHtml(err.message)}`, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '🧪 測試連線';
-      }
-    }
-
-    async function callGeminiAPI({ contents, systemInstruction = '', responseMimeType = null }) {
-      const apiKey = getGeminiApiKey();
-      if (!apiKey) {
-        showToast('請先前往「雲端與設定」填入 Gemini API 金鑰！', 'warning');
-        throw new Error('尚未設定 Gemini API 金鑰');
-      }
-      const model = getGeminiModel();
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const payload = { contents };
-      if (systemInstruction) payload.systemInstruction = { parts: [{ text: systemInstruction }] };
-      if (responseMimeType) payload.generationConfig = { responseMimeType };
-
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
       });
-      if (!res.ok) {
-        let detail = '';
-        try {
-          const errJson = await res.json();
-          detail = errJson?.error?.message || '';
-        } catch (e) {}
-        throw new Error(`API 回應錯誤 (${res.status}) ${detail}`);
-      }
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      if (!text) throw new Error('AI 未回傳任何內容');
-      return text;
+      unsubSessions = onSnapshot(collection(db, 'users', uid, 'sessions'), (snap) => {
+        snap.forEach(d => { state.logs[d.id] = { ...state.logs[d.id], ...d.data() }; });
+        saveLocal();
+        renderFocusStage();
+      });
     }
 
-    function safeParseJSON(rawText) {
-      try { return JSON.parse(rawText); } catch (e) {
-        const cleaned = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
-        const start = cleaned.indexOf('{');
-        const end = cleaned.lastIndexOf('}');
-        if (start !== -1 && end > start) {
-          try { return JSON.parse(cleaned.slice(start, end + 1)); } catch (e2) { return null; }
-        }
-        return null;
-      }
+    async function cloudSaveWord(w) {
+      if (!currentUser || !db) return;
+      try { await setDoc(doc(db, 'users', currentUser.uid, 'words', w.id), { ...w, updatedAt: Date.now() }, { merge: true }); } catch (e) {}
+    }
+    async function cloudDelWord(id) {
+      if (!currentUser || !db) return;
+      try { await deleteDoc(doc(db, 'users', currentUser.uid, 'words', id)); } catch (e) {}
+    }
+    async function cloudSaveLog(k, log) {
+      if (!currentUser || !db) return;
+      try { await setDoc(doc(db, 'users', currentUser.uid, 'sessions', k), { ...log, updatedAt: Date.now() }, { merge: true }); } catch (e) {}
     }
 
-    // =========================================================================
-    // 4. UI 工具（Toast / Modal / HTML Escape / Chime）
-    // =========================================================================
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+    function updateHeader() {
+      const log = getTodayLog();
+      document.getElementById('header-round-text').textContent = `今日 ${log.rounds || 0}/3`;
+      document.getElementById('timer-sub').textContent = `第 ${Math.min(3, (log.rounds || 0) + 1)} / 3 輪 · ${subject}`;
     }
 
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const colors = {
-        info: 'bg-[#312E81] text-white',
-        success: 'bg-[#10B981] text-white',
-        error: 'bg-[#EF4444] text-white',
-        warning: 'bg-[#F59E0B] text-slate-900',
-      };
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-lg transition ${colors[type] || colors.info}`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
-    }
-
-    function showConfirmModal(title, message, onConfirm) {
-      const modal = document.getElementById('custom-confirm-modal');
-      document.getElementById('confirm-modal-title').textContent = title;
-      document.getElementById('confirm-modal-message').textContent = message;
-      modal.classList.remove('hidden');
-      const okBtn = document.getElementById('confirm-modal-ok');
-      const cancelBtn = document.getElementById('confirm-modal-cancel');
-      const cleanup = () => { modal.classList.add('hidden'); okBtn.onclick = null; cancelBtn.onclick = null; };
-      okBtn.onclick = () => { cleanup(); onConfirm(); };
-      cancelBtn.onclick = cleanup;
-    }
-
-    function playChime() {
-      if (!appState.soundEnabled) return;
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const now = ctx.currentTime;
-        [523.25, 659.25, 783.99].forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.12, now + idx * 0.18);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.5);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now + idx * 0.18);
-          osc.stop(now + idx * 0.18 + 0.55);
-        });
-      } catch (e) {}
-    }
-
-    // =========================================================================
-    // 5. 頂部更新與分頁切換
-    // =========================================================================
-    function updateHeaderBadges() {
-      const todayLog = ensureTodayLog();
-      const streak = calculateStreak();
-      document.getElementById('desktop-streak-count').textContent = streak;
-      document.getElementById('desktop-round-count').textContent = `${todayLog.roundsCompleted} / 3`;
-      document.getElementById('mobile-streak-badge').textContent = `🔥 ${streak}天`;
-      document.getElementById('mobile-round-badge').textContent = `🍅 ${todayLog.roundsCompleted}/3`;
-      document.getElementById('today-date-label').textContent = getTodayKey();
-      document.getElementById('sim-offset-label').textContent = `+${appState.dayOffset || 0} 天`;
-
-      const simIndicator = document.getElementById('simulated-date-indicator');
-      if (appState.dayOffset > 0) {
-        simIndicator.textContent = `測試模式：+${appState.dayOffset} 天`;
-        simIndicator.classList.remove('hidden');
-      } else {
-        simIndicator.classList.add('hidden');
-      }
-
-      const demoBanner = document.getElementById('demo-banner');
-      demoBanner.classList.toggle('hidden', appState.vocab.length > 0 || appState.questions.length > 0);
-    }
-
-    function switchTab(tabName) {
+    function switchTab(name) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-      const target = document.getElementById(`tab-${tabName}`);
-      if (target) target.classList.remove('hidden');
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        if (btn.dataset.tab === tabName) {
-          btn.classList.add('tab-active');
-          btn.classList.remove('bg-slate-100', 'text-slate-600');
-        } else {
-          btn.classList.remove('tab-active');
-          btn.classList.add('bg-slate-100', 'text-slate-600');
-        }
+      document.getElementById(`tab-${name}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = b.dataset.tab === name
+          ? 'tab-btn tab-btn-active pb-2.5 transition'
+          : 'tab-btn tab-btn-inactive pb-2.5 transition';
       });
-
-      if (tabName === 'checkin') refreshCheckinStage();
-      if (tabName === 'shadowing') renderShadowingTab();
-      if (tabName === 'weekly') renderWeeklyTab();
-      if (tabName === 'vocab') renderVocabList();
+      if (name === 'focus') renderFocusStage();
+      if (name === 'shadow') renderShadow();
+      if (name === 'notes') renderNotes();
     }
 
-    // =========================================================================
-    // 6. 分頁 1：每日打卡（番茄鐘 + 隔日複習）
-    // =========================================================================
-    function setStepPillActive(step) {
-      document.querySelectorAll('.step-pill').forEach(p => {
-        p.className = p.dataset.step === step
-          ? 'step-pill px-2.5 py-1 rounded-full bg-[#312E81] text-white font-bold'
-          : 'step-pill px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-medium';
-      });
-    }
-
-    function getPendingReviewItems() {
-      const todayKey = getTodayKey();
-      const vocabs = appState.vocab
-        .filter(v => v.status !== 'mastered' && v.addedDate < todayKey && v.lastReviewDate !== todayKey)
-        .map(v => ({ kind: 'vocab', data: v }));
-      const qs = appState.questions
-        .filter(q => q.status !== 'mastered' && q.date < todayKey && q.lastReviewDate !== todayKey)
-        .map(q => ({ kind: 'question', data: q }));
-      return [...vocabs, ...qs];
-    }
-
-    function refreshCheckinStage() {
-      const todayLog = ensureTodayLog();
-      ['checkin-review-stage', 'checkin-timer-stage', 'checkin-input-stage', 'checkin-next-stage'].forEach(id => {
+    function renderFocusStage() {
+      const log = getTodayLog();
+      ['review-section', 'timer-section', 'note-section', 'done-section'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
 
-      if (todayLog.finished || todayLog.roundsCompleted >= 3) {
-        document.getElementById('checkin-next-stage').classList.remove('hidden');
-        showDailySummaryCard();
-        setStepPillActive('next');
+      if (log.finished || (log.rounds || 0) >= 3) {
+        document.getElementById('done-section').classList.remove('hidden');
+        document.getElementById('done-summary').textContent = `今日完成 ${log.rounds || 0} 輪（${(log.rounds || 0) * 15} 分鐘），適度休息記得更牢。`;
         return;
       }
 
-      if (todayLog.roundsCompleted === 0 && !todayLog.reviewSkipped) {
-        currentReviewQueue = getPendingReviewItems();
-        if (currentReviewQueue.length > 0) {
-          document.getElementById('checkin-review-stage').classList.remove('hidden');
-          setStepPillActive('review');
-          renderNextReviewCard();
+      const today = todayKey();
+      if ((log.rounds || 0) === 0 && !log.reviewDone) {
+        reviewQueue = state.words.filter(w => w.status !== 'mastered' && w.addedDate < today && w.lastReviewDate !== today);
+        if (reviewQueue.length > 0) {
+          document.getElementById('review-section').classList.remove('hidden');
+          renderReviewCard();
           return;
         }
       }
 
-      document.getElementById('checkin-timer-stage').classList.remove('hidden');
-      setStepPillActive('timer');
-      document.getElementById('timer-round-label').textContent = `第 ${todayLog.roundsCompleted + 1} / 3 輪`;
-      updateTimerDisplay();
+      document.getElementById('timer-section').classList.remove('hidden');
+      updateTimerUI();
+      updateHeader();
     }
 
-    function renderNextReviewCard() {
-      document.getElementById('review-remaining-count').textContent = currentReviewQueue.length;
-      if (currentReviewQueue.length === 0) {
-        showToast('今日待複習已完成！開始第 1 輪番茄鐘', 'success');
-        refreshCheckinStage();
+    function renderReviewCard() {
+      if (reviewQueue.length === 0) {
+        getTodayLog().reviewDone = true;
+        saveLocal();
+        toast('複習完成，開始今天的番茄鐘');
+        renderFocusStage();
         return;
       }
-      currentReviewItem = currentReviewQueue[0];
-      document.getElementById('review-card-back').classList.add('hidden');
-      document.getElementById('btn-flip-review').classList.remove('hidden');
-
-      if (currentReviewItem.kind === 'vocab') {
-        const v = currentReviewItem.data;
-        document.getElementById('review-card-type').textContent = '不熟單字';
-        document.getElementById('review-card-fails').textContent = `未過 ${v.failCount || 0} 次`;
-        document.getElementById('review-card-front').textContent = v.word;
-        document.getElementById('review-card-hint').textContent = v.pos ? `詞性：${v.pos}` : '先回想中文意思與搭配詞';
-        document.getElementById('review-back-meaning').textContent = `中文：${v.meaning}`;
-        document.getElementById('review-back-collocation').textContent = v.collocation ? `常見搭配：${v.collocation}` : '';
-        document.getElementById('review-back-example').textContent = v.example ? `例句：${v.example}（${v.exampleZh || ''}）` : '';
-        document.getElementById('review-back-extra').textContent = (v.confusing || v.synonyms)
-          ? `易混淆／同義：${[v.confusing, v.synonyms].filter(Boolean).join(' ｜ ')}`
-          : '提示：多益 Part 7 常考同義替換字！';
-      } else {
-        const q = currentReviewItem.data;
-        document.getElementById('review-card-type').textContent = q.type || '錯題回顧';
-        document.getElementById('review-card-fails').textContent = `未過 ${q.failCount || 0} 次`;
-        document.getElementById('review-card-front').textContent = q.topic || '先前錯題';
-        document.getElementById('review-card-hint').textContent = (q.text || '').slice(0, 90);
-        document.getElementById('review-back-meaning').textContent = `考點：${q.topic || q.type}`;
-        document.getElementById('review-back-collocation').textContent = q.explanation ? `解析：${q.explanation}` : '';
-        document.getElementById('review-back-example').textContent = q.tip ? `解題線索：${q.tip}` : '';
-        document.getElementById('review-back-extra').textContent = q.traps ? `干擾陷阱：${q.traps}` : '';
-      }
+      const w = reviewQueue[0];
+      document.getElementById('review-count-label').textContent = `剩餘 ${reviewQueue.length}`;
+      document.getElementById('review-word').textContent = w.word;
+      document.getElementById('review-meaning').textContent = w.meaning;
+      document.getElementById('review-example').textContent = w.example || '';
+      document.getElementById('review-answer').classList.add('hidden');
+      document.getElementById('review-hint').classList.remove('hidden');
     }
 
-    function handleReviewDecision(mastered) {
-      if (!currentReviewItem) return;
-      const todayKey = getTodayKey();
-      const target = currentReviewItem.data;
-      target.lastReviewDate = todayKey;
-      target.updatedAt = Date.now();
-      if (mastered) {
-        target.status = 'mastered';
-        showToast('太棒了！已標記為熟練 ✓', 'success');
-      } else {
-        target.status = 'reviewing';
-        target.failCount = (target.failCount || 0) + 1;
-        showToast('已併入明日繼續複習！', 'warning');
-      }
-      if (currentReviewItem.kind === 'vocab') syncWordToCloud(target);
-      else syncNoteToCloud(target, 'question');
-
-      currentReviewQueue.shift();
-      saveLocalState();
-      renderNextReviewCard();
-    }
-
-    function updateTimerDisplay() {
+    function updateTimerUI() {
       const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
       const s = String(timeLeft % 60).padStart(2, '0');
-      document.getElementById('timer-display').textContent = `${m}:${s}`;
-      const progress = 1 - timeLeft / POMODORO_SECONDS;
-      document.getElementById('pomodoro-progress-circle').style.strokeDashoffset = CIRCLE_CIRCUMFERENCE * progress;
+      document.getElementById('timer-text').textContent = `${m}:${s}`;
+      const progress = 1 - timeLeft / ROUND_SECONDS;
+      document.getElementById('ring-progress').style.strokeDashoffset = RING_LEN * progress;
     }
 
     function startTimer() {
-      if (isTimerRunning) return;
-      isTimerRunning = true;
-      document.getElementById('btn-timer-start').classList.add('hidden');
-      document.getElementById('btn-timer-pause').classList.remove('hidden');
-      document.getElementById('timer-status-text').textContent = `專注閱讀中 · ${selectedSubject}`;
-      timerInterval = setInterval(() => {
+      if (isRunning) return;
+      isRunning = true;
+      document.getElementById('btn-start').classList.add('hidden');
+      document.getElementById('btn-pause').classList.remove('hidden');
+      timer = setInterval(() => {
         timeLeft--;
-        updateTimerDisplay();
-        if (timeLeft <= 0) completePomodoroRound();
+        updateTimerUI();
+        if (timeLeft <= 0) finishRound();
       }, 1000);
     }
 
     function pauseTimer() {
-      isTimerRunning = false;
-      clearInterval(timerInterval);
-      document.getElementById('btn-timer-start').classList.remove('hidden');
-      document.getElementById('btn-timer-pause').classList.add('hidden');
-      document.getElementById('timer-status-text').textContent = '已暫停';
+      isRunning = false;
+      clearInterval(timer);
+      document.getElementById('btn-start').classList.remove('hidden');
+      document.getElementById('btn-pause').classList.add('hidden');
     }
 
-    function resetTimer() {
+    function finishRound() {
       pauseTimer();
-      timeLeft = POMODORO_SECONDS;
-      document.getElementById('timer-status-text').textContent = '準備開始專注讀書';
-      updateTimerDisplay();
+      const log = getTodayLog();
+      log.rounds = Math.min(3, (log.rounds || 0) + 1);
+      saveLocal();
+      cloudSaveLog(todayKey(), log);
+      timeLeft = ROUND_SECONDS;
+      updateTimerUI();
+
+      document.getElementById('timer-section').classList.add('hidden');
+      document.getElementById('note-section').classList.remove('hidden');
+      document.getElementById('btn-next-round').classList.toggle('hidden', log.rounds >= 3);
+      toast(`完成第 ${log.rounds} 輪，記下不熟的地方吧`);
     }
 
-    function completePomodoroRound() {
-      pauseTimer();
-      playChime();
-      const todayLog = ensureTodayLog();
-      todayLog.roundsCompleted = Math.min(3, todayLog.roundsCompleted + 1);
-      todayLog.minutes = todayLog.roundsCompleted * 15;
-      todayLog.subjects[selectedSubject] = (todayLog.subjects[selectedSubject] || 0) + 1;
-      todayLog.updatedAt = Date.now();
-      saveLocalState();
-      syncSessionToCloud(getTodayKey(), todayLog);
-
-      timeLeft = POMODORO_SECONDS;
-      updateTimerDisplay();
-      document.getElementById('checkin-timer-stage').classList.add('hidden');
-      document.getElementById('checkin-input-stage').classList.remove('hidden');
-      document.getElementById('ai-teaching-results').classList.add('hidden');
-      setStepPillActive('input');
-      showToast(`第 ${todayLog.roundsCompleted} 輪完成！請記錄不熟單字或錯題`, 'success');
-    }
-
-    function showNextRoundOrSummary() {
-      const todayLog = ensureTodayLog();
-      document.getElementById('checkin-input-stage').classList.add('hidden');
-      document.getElementById('checkin-next-stage').classList.remove('hidden');
-      setStepPillActive('next');
-
-      if (todayLog.roundsCompleted >= 3 || todayLog.finished) {
-        todayLog.finished = true;
-        saveLocalState();
-        syncSessionToCloud(getTodayKey(), todayLog);
-        showDailySummaryCard();
-      } else {
-        document.getElementById('next-round-prompt').classList.remove('hidden');
-        document.getElementById('daily-summary-card').classList.add('hidden');
-        document.getElementById('next-round-title').textContent = `已完成第 ${todayLog.roundsCompleted} / 3 輪（累計 ${todayLog.minutes} 分鐘）`;
-        document.getElementById('btn-start-next-round').textContent = `啟動第 ${todayLog.roundsCompleted + 1} 輪番茄鐘（15 分鐘）`;
-      }
-    }
-
-    function showDailySummaryCard() {
-      const todayLog = ensureTodayLog();
-      document.getElementById('next-round-prompt').classList.add('hidden');
-      document.getElementById('daily-summary-card').classList.remove('hidden');
-
-      const pendingCount = appState.vocab.filter(v => v.status !== 'mastered').length +
-                           appState.questions.filter(q => q.status !== 'mastered').length;
-
-      document.getElementById('daily-summary-emoji').textContent = todayLog.roundsCompleted >= 3 ? '🏆' : '👏';
-      document.getElementById('daily-summary-title').textContent = todayLog.roundsCompleted >= 3
-        ? '今日 3 輪（45 分鐘）已滿額完成！'
-        : '今日打卡已完成並結算！';
-      document.getElementById('sum-rounds').textContent = `${todayLog.roundsCompleted} / 3`;
-      document.getElementById('sum-minutes').textContent = `${todayLog.minutes} 分`;
-      document.getElementById('sum-new-vocab').textContent = `${todayLog.newVocabCount || 0} 個`;
-      document.getElementById('sum-pending-review').textContent = `${pendingCount} 項`;
-    }
-
-    // 圖片壓縮預覽（最大寬 1024px，不寫入 Firestore）
-    function handleImageFile(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxW = 1024;
-          const scale = img.width > maxW ? maxW / img.width : 1;
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL('image/jpeg', 0.8);
-          uploadedImageMime = 'image/jpeg';
-          uploadedImageBase64 = compressed.split(',')[1];
-          document.getElementById('question-image-preview').src = compressed;
-          document.getElementById('dropzone-placeholder').classList.add('hidden');
-          document.getElementById('dropzone-preview-wrap').classList.remove('hidden');
-        };
-        img.src = e.target.result;
+    function addWordRecord(word, meaning, example = '') {
+      const w = {
+        id: 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        word: word.trim(),
+        meaning: meaning.trim(),
+        example: example.trim(),
+        status: 'unmastered',
+        addedDate: todayKey(),
+        lastReviewDate: '',
+        updatedAt: Date.now(),
       };
-      reader.readAsDataURL(file);
+      state.words.unshift(w);
+      saveLocal();
+      cloudSaveWord(w);
+      return w;
     }
 
-    async function submitToAITeaching() {
-      const wordsRaw = document.getElementById('input-unknown-words').value.trim();
-      const context = document.getElementById('input-word-context').value.trim();
-      const qType = document.getElementById('input-question-type').value;
-      const qText = document.getElementById('input-question-text').value.trim();
-      const userAns = document.getElementById('input-user-answer').value.trim();
-      const errEl = document.getElementById('ai-input-error');
-
-      if (!wordsRaw && !qText && !uploadedImageBase64) {
-        errEl.textContent = '請至少輸入一個單字、貼上題目文字，或上傳題目照片！';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      errEl.classList.add('hidden');
-      document.getElementById('ai-teaching-loading').classList.remove('hidden');
-      document.getElementById('ai-teaching-results').classList.add('hidden');
-
-      const systemInstruction = `你是親切、有耐心的台灣多益老師，學生目前程度約 TOEIC 350 分，目標半年 785 分。
-請用白話繁體中文解析，嚴格回傳 JSON 格式：
-{
-  "vocab": [
-    {
-      "word": "英文單字",
-      "pos": "詞性",
-      "meaning": "核心中文意思",
-      "pronunciation": "簡易發音重音(例: post-PONE)",
-      "collocation": "多益高頻搭配詞與中譯",
-      "example": "簡短商務例句(6-12字)",
-      "exampleZh": "例句中文",
-      "confusing": "易混淆字",
-      "synonyms": "閱讀常見同義替換字"
-    }
-  ],
-  "question": {
-    "hasQuestion": true或false,
-    "topic": "考點名稱",
-    "structure": "文法結構拆解",
-    "explanation": "正確答案與白話理由",
-    "traps": "干擾陷阱",
-    "tip": "秒懂解題線索"
-  }
-}`;
-
-      const parts = [];
-      let prompt = '請分析以下多益學習內容：\n';
-      if (wordsRaw) prompt += `- 不熟單字：${wordsRaw}\n`;
-      if (context) prompt += `- 原句：${context}\n`;
-      if (qText || uploadedImageBase64) {
-        prompt += `- 題型：${qType}\n`;
-        if (qText) prompt += `- 題目：${qText}\n`;
-        if (userAns) prompt += `- 我的答案：${userAns}\n`;
-      }
-      parts.push({ text: prompt });
-      if (uploadedImageBase64) {
-        parts.push({ inlineData: { mimeType: uploadedImageMime, data: uploadedImageBase64 } });
-      }
-
-      try {
-        const raw = await callGeminiAPI({
-          contents: [{ role: 'user', parts }],
-          systemInstruction,
-          responseMimeType: 'application/json',
-        });
-        const parsed = safeParseJSON(raw);
-        if (parsed) renderAITeachingResults(parsed, qType, qText, userAns);
-        else {
-          document.getElementById('ai-vocab-cards-container').innerHTML = '';
-          document.getElementById('ai-question-cards-container').innerHTML =
-            `<div class="bg-white rounded-2xl p-5 border border-slate-200 whitespace-pre-wrap text-sm">${escapeHtml(raw)}</div>`;
-        }
-        document.getElementById('ai-teaching-results').classList.remove('hidden');
-        document.getElementById('input-unknown-words').value = '';
-        document.getElementById('input-word-context').value = '';
-        document.getElementById('input-question-text').value = '';
-        document.getElementById('input-user-answer').value = '';
-      } catch (e) {
-        showToast('AI 分析失敗：' + e.message, 'error');
-      } finally {
-        document.getElementById('ai-teaching-loading').classList.add('hidden');
-      }
+    // Shadowing
+    function getSentences() {
+      const fromWords = state.words
+        .filter(w => w.example && w.example.split(' ').length >= 4 && w.example.split(' ').length <= 14)
+        .map(w => ({ en: w.example, zh: `${w.word}：${w.meaning}`, accent: ACCENTS[Math.floor(Math.random() * 3)].code }));
+      return [...fromWords, ...DEFAULT_SENTENCES];
     }
 
-    function renderAITeachingResults(parsed, qType, qText, userAns) {
-      const todayKey = getTodayKey();
-      const todayLog = ensureTodayLog();
-      const vContainer = document.getElementById('ai-vocab-cards-container');
-      const qContainer = document.getElementById('ai-question-cards-container');
-      vContainer.innerHTML = '';
-      qContainer.innerHTML = '';
-
-      (Array.isArray(parsed.vocab) ? parsed.vocab : []).forEach(item => {
-        const id = 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-        const rec = {
-          id,
-          word: item.word || '',
-          pos: item.pos || '',
-          meaning: item.meaning || '',
-          pronunciation: item.pronunciation || '',
-          collocation: item.collocation || '',
-          example: item.example || '',
-          exampleZh: item.exampleZh || '',
-          confusing: item.confusing || '',
-          synonyms: item.synonyms || '',
-          status: 'unmastered',
-          failCount: 0,
-          addedDate: todayKey,
-          lastReviewDate: '',
-          subject: selectedSubject,
-          updatedAt: Date.now(),
-        };
-        appState.vocab.unshift(rec);
-        todayLog.newVocabCount = (todayLog.newVocabCount || 0) + 1;
-        syncWordToCloud(rec);
-
-        const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl p-4 sm:p-5 border border-indigo-100 card-shadow space-y-2';
-        card.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h4 class="text-lg font-extrabold text-[#312E81]">${escapeHtml(rec.word)}</h4>
-              <p class="text-xs text-slate-500">${escapeHtml(rec.pos)} · ${escapeHtml(rec.pronunciation)}</p>
-            </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-bold border border-amber-200">${escapeHtml(rec.meaning)}</span>
-          </div>
-          <p class="text-xs sm:text-sm text-slate-700"><span class="font-bold">搭配詞：</span>${escapeHtml(rec.collocation)}</p>
-          <div class="bg-slate-50 rounded-xl p-2.5 text-xs sm:text-sm text-slate-700">
-            <div class="font-semibold text-[#312E81]">${escapeHtml(rec.example)}</div>
-            <div class="text-slate-500 mt-0.5">${escapeHtml(rec.exampleZh)}</div>
-          </div>
-          <p class="text-xs text-slate-600"><span class="font-bold">易混淆／同義：</span>${escapeHtml(rec.confusing)} ｜ ${escapeHtml(rec.synonyms)}</p>
-        `;
-        vContainer.appendChild(card);
-      });
-
-      const q = parsed.question;
-      if (q && q.hasQuestion) {
-        const qRec = {
-          id: 'q_' + Date.now(),
-          type: qType,
-          text: qText || '（圖片題目）',
-          userAnswer: userAns,
-          topic: q.topic || '',
-          structure: q.structure || '',
-          explanation: q.explanation || '',
-          traps: q.traps || '',
-          tip: q.tip || '',
-          date: todayKey,
-          lastReviewDate: '',
-          status: 'unmastered',
-          failCount: 0,
-          updatedAt: Date.now(),
-        };
-        appState.questions.unshift(qRec);
-        todayLog.analyzedQuestionsCount = (todayLog.analyzedQuestionsCount || 0) + 1;
-        syncNoteToCloud(qRec, 'question');
-
-        const qCard = document.createElement('div');
-        qCard.className = 'bg-white rounded-2xl p-5 border border-rose-100 card-shadow space-y-2';
-        qCard.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">${escapeHtml(qType)}</span>
-            <span class="text-xs font-bold text-[#312E81]">考點：${escapeHtml(qRec.topic)}</span>
-          </div>
-          <p class="text-xs sm:text-sm text-slate-700"><span class="font-bold">結構：</span>${escapeHtml(qRec.structure)}</p>
-          <p class="text-xs sm:text-sm text-slate-700"><span class="font-bold">解析：</span>${escapeHtml(qRec.explanation)}</p>
-          <p class="text-xs sm:text-sm text-rose-700 bg-rose-50 rounded-xl p-2.5"><span class="font-bold">陷阱：</span>${escapeHtml(qRec.traps)}</p>
-          <p class="text-xs sm:text-sm text-emerald-800 bg-emerald-50 rounded-xl p-2.5"><span class="font-bold">解題線索：</span>${escapeHtml(qRec.tip)}</p>
-        `;
-        qContainer.appendChild(qCard);
-      }
-
-      saveLocalState();
-      syncSessionToCloud(todayKey, todayLog);
+    function renderShadow() {
+      const list = getSentences();
+      if (sIdx >= list.length) sIdx = 0;
+      const item = list[sIdx];
+      document.getElementById('shadow-counter').textContent = `${sIdx + 1} / ${list.length}`;
+      const acc = ACCENTS.find(a => a.code === item.accent) || ACCENTS[0];
+      document.getElementById('btn-accent').textContent = `${acc.name} ↻`;
+      document.getElementById('shadow-en').textContent = blind ? '（盲聽中，請先播放示範）' : item.en;
+      document.getElementById('shadow-zh').textContent = blind ? '' : item.zh;
     }
 
-    // =========================================================================
-    // 7. 分頁 2：多腔調 Shadowing 跟讀
-    // =========================================================================
-    function renderShadowingTab() {
-      if (appState.shadowSentences.length === 0) appState.shadowSentences = [...DEFAULT_SHADOW_SENTENCES];
-      if (currentShadowIdx >= appState.shadowSentences.length) currentShadowIdx = 0;
-      const item = appState.shadowSentences[currentShadowIdx];
-
-      document.getElementById('shadow-index-badge').textContent = `${currentShadowIdx + 1} / ${appState.shadowSentences.length}`;
-      const accObj = ACCENTS.find(a => a.code === item.accent) || ACCENTS[0];
-      document.getElementById('shadow-accent-label').textContent = accObj.label;
-
-      document.getElementById('shadow-en-text').textContent = item.en;
-      document.getElementById('shadow-zh-text').textContent = item.zh;
-      document.getElementById('shadow-focus-word').innerHTML = `重點字：<span class="font-bold text-indigo-700">${escapeHtml(item.focus || '-')}</span>`;
-
-      const blind = document.getElementById('toggle-blind-listen').checked;
-      document.getElementById('shadow-en-text').classList.toggle('hidden', blind);
-      document.getElementById('shadow-zh-text').classList.toggle('hidden', blind);
-      document.getElementById('shadow-focus-word').classList.toggle('hidden', blind);
-      document.getElementById('shadow-blind-placeholder').classList.toggle('hidden', !blind);
-
-      const listEl = document.getElementById('shadow-list-container');
-      listEl.innerHTML = '';
-      appState.shadowSentences.forEach((s, idx) => {
-        const isCurrent = idx === currentShadowIdx;
-        const flag = (ACCENTS.find(a => a.code === s.accent) || ACCENTS[0]).label.split(' ')[0];
-        const btn = document.createElement('button');
-        btn.className = `text-left p-3 rounded-xl border transition text-xs ${isCurrent ? 'bg-indigo-50 border-indigo-400' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}`;
-        btn.innerHTML = `<div class="font-bold text-[#312E81]">${flag} ${escapeHtml(s.en)}</div><div class="text-slate-500 mt-0.5">${escapeHtml(s.zh)}</div>`;
-        btn.addEventListener('click', () => {
-          currentShadowIdx = idx;
-          document.getElementById('shadow-diff-result').classList.add('hidden');
-          document.getElementById('shadow-ai-feedback').classList.add('hidden');
-          renderShadowingTab();
-        });
-        listEl.appendChild(btn);
-      });
-    }
-
-    function playCurrentTTS() {
-      const item = appState.shadowSentences[currentShadowIdx];
-      if (!item || !('speechSynthesis' in window)) return showToast('瀏覽器不支援語音播放', 'error');
+    function speakCurrent() {
+      const list = getSentences();
+      const item = list[sIdx];
+      if (!('speechSynthesis' in window)) return toast('瀏覽器不支援語音播放');
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(item.en);
-      utter.lang = item.accent;
-      utter.rate = speechRate;
-      const voices = window.speechSynthesis.getVoices();
-      const exact = voices.find(v => v.lang.toLowerCase() === item.accent.toLowerCase());
-      const prefix = voices.find(v => v.lang.toLowerCase().startsWith('en'));
-      const notice = document.getElementById('tts-voice-notice');
-      if (exact) {
-        utter.voice = exact;
-        notice.classList.add('hidden');
-      } else {
-        if (prefix) utter.voice = prefix;
-        notice.textContent = `提醒：此裝置無原生 ${item.accent} 語音，已使用近似英語語音播放。`;
-        notice.classList.remove('hidden');
-      }
-      document.getElementById('btn-stop-tts').classList.remove('hidden');
-      utter.onend = () => {
-        if (document.getElementById('toggle-loop-tts').checked) {
-          setTimeout(() => playCurrentTTS(), 600);
-        } else {
-          document.getElementById('btn-stop-tts').classList.add('hidden');
-        }
-      };
-      window.speechSynthesis.speak(utter);
+      const u = new SpeechSynthesisUtterance(item.en);
+      u.lang = item.accent;
+      u.rate = rate;
+      window.speechSynthesis.speak(u);
     }
 
-    async function generateShadowSentencesAI() {
-      const btn = document.getElementById('btn-generate-shadow-sentences');
-      btn.disabled = true;
-      btn.textContent = '✨ AI 產生中...';
-      const unmastered = appState.vocab.filter(v => v.status !== 'mastered').slice(0, 8).map(v => v.word);
-      const seedWords = unmastered.length > 0 ? unmastered : ['confirm', 'schedule', 'postpone', 'invoice', 'available'];
-
-      try {
-        const raw = await callGeminiAPI({
-          contents: [{ role: 'user', parts: [{ text: `請優先使用這些多益單字：${seedWords.join(', ')}，產生 5 句適合多益 350 分的職場跟讀短句（嚴格 6～11 字）。` }] }],
-          systemInstruction: `回傳純 JSON：{ "sentences": [ { "en": "6-11字英文短句", "zh": "繁中翻譯", "focus": "重點單字" } ] }`,
-          responseMimeType: 'application/json',
-        });
-        const parsed = safeParseJSON(raw);
-        if (parsed && Array.isArray(parsed.sentences) && parsed.sentences.length > 0) {
-          appState.shadowSentences = parsed.sentences.map((s, i) => ({
-            id: 'ai_s_' + Date.now() + '_' + i,
-            en: s.en, zh: s.zh, focus: s.focus || '',
-            accent: ACCENTS[Math.floor(Math.random() * ACCENTS.length)].code,
-          }));
-          currentShadowIdx = 0;
-          saveLocalState();
-          renderShadowingTab();
-          showToast('已產生 5 句並隨機分配美/英/澳口音！', 'success');
-        }
-      } catch (e) {
-        showToast('產生失敗：' + e.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>✨</span> 依我學過的內容產生 5 句（AI）';
-      }
-    }
-
-    async function startRecording() {
-      const item = appState.shadowSentences[currentShadowIdx];
-      liveTranscript = '';
-      lastRecordedAudioBlob = null;
-      audioChunks = [];
-      document.getElementById('btn-start-record').classList.add('hidden');
-      document.getElementById('btn-stop-record').classList.remove('hidden');
-      document.getElementById('user-audio-playback-wrap').classList.add('hidden');
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mediaRecorder = new MediaRecorder(stream);
-        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-        mediaRecorder.onstop = () => {
-          lastRecordedAudioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-          document.getElementById('user-audio-player').src = URL.createObjectURL(lastRecordedAudioBlob);
-          document.getElementById('user-audio-playback-wrap').classList.remove('hidden');
-          stream.getTracks().forEach(t => t.stop());
-        };
-        mediaRecorder.start();
-      } catch (e) {
-        showToast('無法取得麥克風權限，可改用下方手動輸入文字分析', 'warning');
-      }
-
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (SR) {
-        try {
-          recognition = new SR();
-          recognition.lang = item.accent;
-          recognition.continuous = true;
-          recognition.interimResults = true;
-          recognition.onresult = (e) => {
-            let txt = '';
-            for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript + ' ';
-            liveTranscript = txt.trim();
-          };
-          recognition.start();
-        } catch (e) {}
-      } else {
-        showToast('此瀏覽器不支援即時語音辨識，建議使用 Chrome 或手動輸入文字', 'warning');
-      }
-    }
-
-    async function stopRecordingAndAnalyze() {
-      document.getElementById('btn-stop-record').classList.add('hidden');
-      document.getElementById('btn-start-record').classList.remove('hidden');
-      if (recognition) try { recognition.stop(); } catch (e) {}
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        mediaRecorder.stop();
-        await new Promise(r => setTimeout(r, 350));
-      }
-      if (!liveTranscript && !lastRecordedAudioBlob) {
-        return showToast('沒有偵測到語音，請再試一次或手動輸入', 'warning');
-      }
-      await analyzeShadowing(liveTranscript);
-    }
-
-    function normalizeWords(str) {
-      return str.toLowerCase().replace(/[^a-z0-9'\s]/g, '').trim().split(/\s+/).filter(Boolean);
-    }
-
-    async function analyzeShadowing(userTranscript) {
-      const item = appState.shadowSentences[currentShadowIdx];
-      const targetWords = normalizeWords(item.en);
-      const userWords = normalizeWords(userTranscript);
-      let matchedCount = 0;
-      const diffEl = document.getElementById('shadow-diff-words');
-      diffEl.innerHTML = '';
-
-      const userSet = [...userWords];
-      targetWords.forEach(tw => {
-        const idx = userSet.indexOf(tw);
-        const span = document.createElement('span');
-        if (idx !== -1) {
-          matchedCount++;
-          userSet.splice(idx, 1);
-          span.className = 'text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-lg';
-          span.textContent = tw;
-        } else {
-          span.className = 'text-orange-600 line-through bg-orange-50 px-2 py-0.5 rounded-lg';
-          span.textContent = tw;
-        }
-        diffEl.appendChild(span);
-      });
-      userSet.forEach(extra => {
-        const span = document.createElement('span');
-        span.className = 'text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg';
-        span.textContent = extra;
-        diffEl.appendChild(span);
-      });
-
-      const accuracy = targetWords.length > 0 ? Math.round((matchedCount / targetWords.length) * 100) : 0;
-      document.getElementById('shadow-accuracy-badge').textContent = `正確率 ${accuracy}%`;
-      document.getElementById('shadow-diff-result').classList.remove('hidden');
-
-      if (!getGeminiApiKey()) return;
-
-      document.getElementById('shadow-ai-loading').classList.remove('hidden');
-      document.getElementById('shadow-ai-feedback').classList.add('hidden');
-      try {
-        const accLabel = (ACCENTS.find(a => a.code === item.accent) || ACCENTS[0]).label;
-        const parts = [{
-          text: `你是友善的多益發音教練，學生程度約 350 分。
-目標短句：「${item.en}」
-目標口音：${accLabel}
-辨識結果：「${userTranscript || '（無文字辨識，請給予該句發音提醒）'}」
-正確率：${accuracy}%
-請用簡短白話繁體中文條列評語：1. 是否讀對 2. 需調整的單字或重音 3. 該口音小提醒 4. 一句重練建議。`
-        }];
-        const feedback = await callGeminiAPI({ contents: [{ role: 'user', parts }] });
-        const fbEl = document.getElementById('shadow-ai-feedback');
-        fbEl.innerHTML = `<div class="font-bold text-[#312E81] mb-1">🎯 AI 發音教練評語</div><div class="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm">${escapeHtml(feedback)}</div>`;
-        fbEl.classList.remove('hidden');
-      } catch (e) {
-        showToast('AI 教練暫時無法回覆：' + e.message, 'error');
-      } finally {
-        document.getElementById('shadow-ai-loading').classList.add('hidden');
-      }
-    }
-
-    // =========================================================================
-    // 8. 分頁 3：週六弱點總結
-    // =========================================================================
-    function renderWeeklyTab() {
-      const weekDates = getCurrentWeekDates();
-      const startStr = formatLocalDateKey(weekDates[0]);
-      const endStr = formatLocalDateKey(weekDates[6]);
-      document.getElementById('weekly-range-label').textContent = `${startStr} (日) ～ ${endStr} (六)`;
-      updateSaturdayCountdown(weekDates[6]);
-
-      const dayLabels = ['日', '一', '二', '三', '四', '五', '六'];
-      const heatmap = document.getElementById('weekly-heatmap');
-      heatmap.innerHTML = '';
-
-      let weekDays = 0, weekRounds = 0, weekMinutes = 0;
-      const subjectCounts = { 單字: 0, 聽力: 0, 文法: 0, 閱讀: 0 };
-
-      weekDates.forEach((d, idx) => {
-        const key = formatLocalDateKey(d);
-        const log = appState.dailyLogs[key];
-        const rounds = log ? log.roundsCompleted : 0;
-        if (rounds > 0) weekDays++;
-        weekRounds += rounds;
-        weekMinutes += log ? log.minutes : 0;
-        if (log && log.subjects) Object.keys(subjectCounts).forEach(k => subjectCounts[k] += (log.subjects[k] || 0));
-
-        const bgClass = rounds >= 3 ? 'bg-[#10B981] text-white' :
-                        rounds === 2 ? 'bg-emerald-300 text-emerald-950' :
-                        rounds === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-400';
-        const cell = document.createElement('div');
-        cell.className = `rounded-xl p-2 sm:p-3 text-center ${bgClass}`;
-        cell.innerHTML = `<div class="text-[11px] font-bold">週${dayLabels[idx]}</div><div class="text-sm sm:text-base font-extrabold mt-0.5">${rounds}/3</div>`;
-        heatmap.appendChild(cell);
-      });
-
-      const weekVocab = appState.vocab.filter(v => v.addedDate >= startStr && v.addedDate <= endStr);
-      document.getElementById('stat-week-days').textContent = weekDays;
-      document.getElementById('stat-week-rounds').textContent = weekRounds;
-      document.getElementById('stat-week-minutes').textContent = weekMinutes;
-      document.getElementById('stat-week-vocab').textContent = weekVocab.length;
-      document.getElementById('stat-week-unmastered').textContent = weekVocab.filter(v => v.status !== 'mastered').length;
-      document.getElementById('stat-week-questions').textContent = appState.questions.filter(q => q.date >= startStr && q.date <= endStr).length;
-
-      const chart = document.getElementById('weekly-subject-chart');
-      chart.innerHTML = '';
-      const maxVal = Math.max(1, ...Object.values(subjectCounts));
-      Object.entries(subjectCounts).forEach(([name, count]) => {
-        const pct = Math.round((count / maxVal) * 100);
-        chart.innerHTML += `
-          <div>
-            <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>${name}</span><span>${count} 輪</span></div>
-            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-[#312E81] rounded-full" style="width:${pct}%"></div></div>
-          </div>`;
-      });
-
-      renderWeeklyHistory();
-    }
-
-    function updateSaturdayCountdown(satDate) {
-      const target = new Date(satDate);
-      target.setHours(13, 0, 0, 0);
-      const diff = target - getLocalNow();
-      const box = document.getElementById('saturday-countdown-box');
-      const txt = document.getElementById('saturday-countdown-text');
-      if (diff <= 0) {
-        box.className = 'px-4 py-3 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-center md:text-right';
-        txt.textContent = '🎉 本週總複習已開放！';
-      } else {
-        const days = Math.floor(diff / 86400000);
-        const hrs = Math.floor((diff % 86400000) / 3600000);
-        const mins = Math.floor((diff % 3600000) / 60000);
-        box.className = 'px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-center md:text-right';
-        txt.textContent = `${days} 天 ${hrs} 小時 ${mins} 分`;
-      }
-    }
-
-    async function generateWeeklySummaryAI() {
-      const loading = document.getElementById('weekly-ai-loading');
-      const out = document.getElementById('weekly-summary-output');
-      loading.classList.remove('hidden');
-      out.classList.add('hidden');
-
-      const unmastered = [...appState.vocab].filter(v => v.status !== 'mastered').sort((a, b) => (b.failCount || 0) - (a.failCount || 0)).slice(0, 15);
-      const qs = appState.questions.slice(0, 10);
-
-      try {
-        const text = await callGeminiAPI({
-          contents: [{
-            role: 'user',
-            parts: [{
-              text: `請幫多益 350→785 學習者產生 Markdown 格式「週六弱點與單字總結報告」。
-不熟單字：${JSON.stringify(unmastered.map(v => ({ word: v.word, meaning: v.meaning, failCount: v.failCount })))}
-錯題考點：${JSON.stringify(qs.map(q => ({ type: q.type, topic: q.topic })))}
-內容包含：1. 本週高頻錯因與弱點 2. 頑固單字複習清單（附聯想記憶） 3. 下週（週日開始）每日 45 分鐘調整建議。`
-            }]
-          }]
-        });
-        lastWeeklyMarkdown = text;
-        out.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-extrabold text-[#312E81]">📊 本週 AI 弱點與單字總結報告</h3>
-            <button id="btn-copy-weekly-md" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-[#312E81] text-xs font-bold border border-indigo-200">📋 複製 Markdown 報告</button>
-          </div>
-          <div class="whitespace-pre-wrap text-sm text-slate-700 leading-relaxed">${escapeHtml(text)}</div>`;
-        out.classList.remove('hidden');
-        document.getElementById('btn-copy-weekly-md').addEventListener('click', () => {
-          const ta = document.createElement('textarea');
-          ta.value = lastWeeklyMarkdown;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
-          showToast('已複製 Markdown 報告，可貼進 NotebookLM 留存！', 'success');
-        });
-
-        const wsObj = {
-          id: 'weekly_' + Date.now(),
-          noteKind: 'weekly',
-          weekRange: document.getElementById('weekly-range-label').textContent,
-          generatedAt: getLocalNow().toLocaleString('zh-TW'),
-          content: text,
-          updatedAt: Date.now(),
-        };
-        appState.weeklySummaries.unshift(wsObj);
-        saveLocalState();
-        syncNoteToCloud(wsObj, 'weekly');
-        renderWeeklyHistory();
-      } catch (e) {
-        showToast('產生總結失敗：' + e.message, 'error');
-      } finally {
-        loading.classList.add('hidden');
-      }
-    }
-
-    function renderWeeklyHistory() {
-      const container = document.getElementById('weekly-history-list');
-      if (appState.weeklySummaries.length === 0) {
-        container.textContent = '尚未產生歷史總結報告。';
-        return;
-      }
-      container.innerHTML = '';
-      appState.weeklySummaries.forEach(s => {
-        const d = document.createElement('details');
-        d.className = 'rounded-xl border border-slate-200 bg-slate-50 p-3';
-        d.innerHTML = `<summary class="cursor-pointer font-bold text-[#312E81]">${escapeHtml(s.weekRange)}（${escapeHtml(s.generatedAt)}）</summary><div class="mt-2 whitespace-pre-wrap text-xs text-slate-700 leading-relaxed">${escapeHtml(s.content)}</div>`;
-        container.appendChild(d);
-      });
-    }
-
-    async function generateWeeklyQuizAI() {
-      const loading = document.getElementById('weekly-ai-loading');
-      const out = document.getElementById('weekly-quiz-output');
-      loading.classList.remove('hidden');
-      out.classList.add('hidden');
-      const words = appState.vocab.filter(v => v.status !== 'mastered').slice(0, 8).map(v => v.word);
-      const seed = words.length > 0 ? words.join(', ') : 'confirm, schedule, postpone, available, attach';
-
-      try {
-        const raw = await callGeminiAPI({
-          contents: [{ role: 'user', parts: [{ text: `請用這些重點字：${seed}，出 5 題適合多益 350→785 的 Part 5 單選題（每題 4 個選項）。` }] }],
-          systemInstruction: `回傳純 JSON：{ "quiz": [ { "question": "題目", "options": ["A. ...", "B. ...", "C. ...", "D. ..."], "answerIndex": 0, "explanation": "白話詳解" } ] }`,
-          responseMimeType: 'application/json',
-        });
-        const parsed = safeParseJSON(raw);
-        if (!parsed || !Array.isArray(parsed.quiz)) throw new Error('題目格式錯誤');
-        out.innerHTML = `<h3 class="text-base font-extrabold text-[#312E81]">📝 週六總複習小測驗（5 題）</h3>`;
-        parsed.quiz.forEach((q, qi) => {
-          const box = document.createElement('div');
-          box.className = 'bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2.5';
-          const optsHtml = q.options.map((opt, oi) =>
-            `<button data-qi="${qi}" data-oi="${oi}" data-ans="${q.answerIndex}" class="quiz-opt-btn w-full text-left px-3 py-2 rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 text-xs sm:text-sm font-medium transition">${escapeHtml(opt)}</button>`
-          ).join('');
-          box.innerHTML = `<p class="text-sm font-bold text-slate-900">${qi + 1}. ${escapeHtml(q.question)}</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${optsHtml}</div><div id="quiz-exp-${qi}" class="hidden text-xs p-2.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200">${escapeHtml(q.explanation)}</div>`;
-          out.appendChild(box);
-        });
-        out.querySelectorAll('.quiz-opt-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const qi = btn.dataset.qi, oi = Number(btn.dataset.oi), ans = Number(btn.dataset.ans);
-            btn.parentElement.querySelectorAll('.quiz-opt-btn').forEach(b => {
-              b.disabled = true;
-              const boi = Number(b.dataset.oi);
-              if (boi === ans) b.className = 'w-full text-left px-3 py-2 rounded-lg bg-emerald-100 border border-emerald-500 text-emerald-900 text-xs sm:text-sm font-bold';
-              else if (boi === oi && oi !== ans) b.className = 'w-full text-left px-3 py-2 rounded-lg bg-rose-100 border border-rose-500 text-rose-900 text-xs sm:text-sm font-bold';
-            });
-            document.getElementById(`quiz-exp-${qi}`).classList.remove('hidden');
-          });
-        });
-        out.classList.remove('hidden');
-      } catch (e) {
-        showToast('產生測驗失敗：' + e.message, 'error');
-      } finally {
-        loading.classList.add('hidden');
-      }
-    }
-
-    // =========================================================================
-    // 9. 分頁 4：單字庫與紀錄
-    // =========================================================================
-    function renderVocabList() {
-      const total = appState.vocab.length;
-      const mastered = appState.vocab.filter(v => v.status === 'mastered').length;
-      const rate = total > 0 ? Math.round((mastered / total) * 100) : 0;
-      const todayLog = ensureTodayLog();
-      document.getElementById('vstat-total').textContent = total;
-      document.getElementById('vstat-rate').textContent = `${rate}%`;
-      document.getElementById('vstat-rounds').textContent = `${todayLog.roundsCompleted} / 3`;
-      document.getElementById('vstat-streak').textContent = `${calculateStreak()} 天`;
-
-      const container = document.getElementById('vocab-list-container');
-      const kw = document.getElementById('vocab-search-input').value.trim().toLowerCase();
+    function renderNotes() {
+      const container = document.getElementById('notes-list');
+      const unmastered = state.words.filter(w => w.status !== 'mastered').length;
+      document.getElementById('notes-stat').textContent = `共 ${state.words.length} 個單字 · ${unmastered} 個待複習`;
       container.innerHTML = '';
 
-      if (currentVocabFilter === 'questions') {
-        const list = appState.questions.filter(q => !kw || (q.topic || '').toLowerCase().includes(kw) || (q.text || '').toLowerCase().includes(kw));
-        if (list.length === 0) {
-          container.innerHTML = '<div class="text-center py-8 text-sm text-slate-400">目前沒有錯題紀錄。</div>';
-          return;
-        }
-        list.forEach(q => {
-          const el = document.createElement('div');
-          el.className = 'bg-white rounded-2xl p-4 border border-slate-200 card-shadow space-y-1.5';
-          el.innerHTML = `
-            <div class="flex items-center justify-between"><span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">${escapeHtml(q.type)}</span><span class="text-[11px] text-slate-400">${escapeHtml(q.date)}</span></div>
-            <div class="text-sm font-bold text-[#312E81]">考點：${escapeHtml(q.topic)}</div>
-            <p class="text-xs text-slate-600">${escapeHtml(q.explanation)}</p>
-          `;
-          container.appendChild(el);
-        });
+      if (state.words.length === 0) {
+        container.innerHTML = '<div class="text-center py-10 text-xs text-muji-taupe">還沒有紀錄，完成一輪番茄鐘或從上方新增一個單字吧。</div>';
         return;
       }
 
-      const list = appState.vocab.filter(v => {
-        if (currentVocabFilter !== 'all' && v.status !== currentVocabFilter) return false;
-        if (kw) return (v.word || '').toLowerCase().includes(kw) || (v.meaning || '').toLowerCase().includes(kw);
-        return true;
-      });
-      if (list.length === 0) {
-        container.innerHTML = '<div class="text-center py-8 text-sm text-slate-400">目前沒有符合條件的單字。</div>';
-        return;
-      }
-
-      const statusBadge = {
-        unmastered: { cls: 'bg-amber-100 text-amber-800', label: '不熟' },
-        reviewing: { cls: 'bg-indigo-100 text-indigo-800', label: '複習中' },
-        mastered: { cls: 'bg-emerald-100 text-emerald-800', label: '已熟練' },
-      };
-
-      list.forEach(v => {
-        const sb = statusBadge[v.status] || statusBadge.unmastered;
+      state.words.forEach(w => {
+        const done = w.status === 'mastered';
         const el = document.createElement('div');
-        el.className = 'bg-white rounded-2xl p-4 border border-slate-200 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        el.className = 'soft-card rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3';
         el.innerHTML = `
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-base font-extrabold text-[#312E81]">${escapeHtml(v.word)}</span>
-              <span class="text-xs font-semibold text-slate-600">${escapeHtml(v.meaning)}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${sb.cls}">${sb.label}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-500">${escapeHtml(v.subject || '單字')}</span>
+          <div class="min-w-0">
+            <div class="flex items-baseline gap-2.5 flex-wrap">
+              <span class="text-sm font-semibold ${done ? 'text-muji-taupe line-through' : 'text-muji-ink'}">${escapeHtml(w.word)}</span>
+              <span class="text-xs text-muji-bark">${escapeHtml(w.meaning)}</span>
             </div>
-            <div class="text-xs text-slate-500">${escapeHtml(v.example || '')}</div>
+            ${w.example ? `<p class="text-[11px] text-muji-taupe mt-1 truncate">${escapeHtml(w.example)}</p>` : ''}
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button data-toggle="${v.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${v.status === 'mastered' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">${v.status === 'mastered' ? '改回不熟' : '熟了 ✓'}</button>
-            <button data-edit="${v.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">編輯</button>
-            <button data-del="${v.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100">刪除</button>
-          </div>`;
+          <div class="flex items-center gap-2 shrink-0 text-[11px]">
+            <button data-tgl="${w.id}" class="px-2.5 py-1 rounded-full ${done ? 'bg-muji-sand text-muji-taupe' : 'bg-muji-sage/15 text-muji-sage'}">${done ? '已熟' : '記熟'}</button>
+            <button data-del="${w.id}" class="text-muji-taupe hover:text-muji-clay px-1">刪除</button>
+          </div>
+        `;
         container.appendChild(el);
       });
 
-      container.querySelectorAll('[data-toggle]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const v = appState.vocab.find(x => x.id === btn.dataset.toggle);
-          if (!v) return;
-          v.status = v.status === 'mastered' ? 'unmastered' : 'mastered';
-          v.updatedAt = Date.now();
-          saveLocalState();
-          syncWordToCloud(v);
-          renderVocabList();
-        });
-      });
-      container.querySelectorAll('[data-edit]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const v = appState.vocab.find(x => x.id === btn.dataset.edit);
-          if (!v) return;
-          document.getElementById('edit-vocab-id').value = v.id;
-          document.getElementById('edit-vocab-word').value = v.word || '';
-          document.getElementById('edit-vocab-meaning').value = v.meaning || '';
-          document.getElementById('edit-vocab-example').value = v.example || '';
-          document.getElementById('edit-vocab-status').value = v.status || 'unmastered';
-          document.getElementById('edit-vocab-modal').classList.remove('hidden');
-        });
+      container.querySelectorAll('[data-tgl]').forEach(btn => {
+        btn.onclick = () => {
+          const w = state.words.find(x => x.id === btn.dataset.tgl);
+          if (!w) return;
+          w.status = w.status === 'mastered' ? 'unmastered' : 'mastered';
+          w.updatedAt = Date.now();
+          saveLocal();
+          cloudSaveWord(w);
+          renderNotes();
+        };
       });
       container.querySelectorAll('[data-del]').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.onclick = () => {
           const id = btn.dataset.del;
-          appState.vocab = appState.vocab.filter(x => x.id !== id);
-          saveLocalState();
-          deleteWordFromCloud(id);
-          renderVocabList();
-        });
+          state.words = state.words.filter(x => x.id !== id);
+          saveLocal();
+          cloudDelWord(id);
+          renderNotes();
+        };
       });
     }
 
-    function loadDemoData() {
-      const yKey = getYesterdayKey();
-      const now = Date.now();
-      appState.vocab = [
-        { id: 'demo_v1', word: 'postpone', pos: 'v.', meaning: '延後、推遲', pronunciation: 'post-PONE', collocation: 'postpone the meeting', example: 'We need to postpone the meeting until Friday.', exampleZh: '我們需要把會議延後到週五。', confusing: 'cancel', synonyms: 'delay', status: 'unmastered', failCount: 1, addedDate: yKey, lastReviewDate: '', subject: '單字', updatedAt: now },
-        { id: 'demo_v2', word: 'confirm', pos: 'v.', meaning: '確認', pronunciation: 'con-FIRM', collocation: 'confirm your reservation', example: 'Please confirm your flight schedule today.', exampleZh: '請確認你今天的航班時間。', confusing: 'conform', synonyms: 'verify', status: 'unmastered', failCount: 0, addedDate: yKey, lastReviewDate: '', subject: '聽力', updatedAt: now },
-        { id: 'demo_v3', word: 'available', pos: 'adj.', meaning: '有空的；可取得的', pronunciation: 'a-VAIL-a-ble', collocation: 'be available for', example: 'The manager is available at two o’clock.', exampleZh: '經理兩點鐘有空。', confusing: 'valuable', synonyms: 'free', status: 'unmastered', failCount: 0, addedDate: yKey, lastReviewDate: '', subject: '閱讀', updatedAt: now },
-      ];
-      appState.questions = [
-        { id: 'demo_q1', type: 'Part 5 單句填空', text: 'The new policy will be ______ next Monday.', userAnswer: 'A', topic: '被動語態與過去分詞', structure: 'will be + V-pp', explanation: '政策是「被實施」，後面需接過去分詞 implemented。', traps: '易誤選原形動詞。', tip: 'be + ______ 優先找 V-pp 或 V-ing！', date: yKey, lastReviewDate: '', status: 'unmastered', failCount: 1, updatedAt: now },
-      ];
-      saveLocalState();
-      showToast('已載入 3 個昨日待複習單字＋1 題範例！', 'success');
-      switchTab('checkin');
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]);
     }
 
-    // =========================================================================
-    // 10. 初始化與事件綁定
-    // =========================================================================
-    function init() {
-      // 導覽與快捷按鈕
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-      document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.goto)));
-      document.getElementById('header-sync-badge').addEventListener('click', () => switchTab('settings'));
-      document.getElementById('btn-header-avatar').addEventListener('click', () => switchTab('settings'));
-      document.getElementById('btn-load-demo').addEventListener('click', loadDemoData);
+    // 綁定事件
+    document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    document.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => switchTab(b.dataset.goto));
 
-      // 科目
-      document.querySelectorAll('.subject-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          selectedSubject = btn.dataset.subject;
-          document.querySelectorAll('.subject-btn').forEach(b => b.className = 'subject-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200');
-          btn.className = 'subject-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#312E81] text-white border border-[#312E81]';
-        });
-      });
-
-      // 翻轉複習卡片
-      const flipAction = () => {
-        document.getElementById('review-card-back').classList.remove('hidden');
-        document.getElementById('btn-flip-review').classList.add('hidden');
-      };
-      document.getElementById('btn-flip-review').addEventListener('click', flipAction);
-      document.getElementById('review-card-box').addEventListener('click', flipAction);
-      document.getElementById('btn-review-mastered').addEventListener('click', () => handleReviewDecision(true));
-      document.getElementById('btn-review-forgot').addEventListener('click', () => handleReviewDecision(false));
-      document.getElementById('btn-skip-review').addEventListener('click', () => {
-        const log = ensureTodayLog();
-        log.reviewSkipped = true;
-        saveLocalState();
-        syncSessionToCloud(getTodayKey(), log);
-        refreshCheckinStage();
-      });
-
-      // 番茄鐘
-      document.getElementById('btn-timer-start').addEventListener('click', startTimer);
-      document.getElementById('btn-timer-pause').addEventListener('click', pauseTimer);
-      document.getElementById('btn-timer-reset').addEventListener('click', resetTimer);
-      document.getElementById('btn-timer-finish-early').addEventListener('click', completePomodoroRound);
-      document.getElementById('btn-timer-fast-forward').addEventListener('click', () => {
-        timeLeft = 3;
-        updateTimerDisplay();
-        startTimer();
-      });
-
-      // 圖片上傳
-      const imgInput = document.getElementById('input-question-image');
-      imgInput.addEventListener('change', e => handleImageFile(e.target.files[0]));
-      document.getElementById('btn-remove-image').addEventListener('click', (e) => {
-        e.preventDefault();
-        uploadedImageBase64 = null;
-        imgInput.value = '';
-        document.getElementById('dropzone-preview-wrap').classList.add('hidden');
-        document.getElementById('dropzone-placeholder').classList.remove('hidden');
-      });
-
-      // AI 教學與輪次
-      document.getElementById('btn-submit-ai').addEventListener('click', submitToAITeaching);
-      document.getElementById('btn-skip-ai-input').addEventListener('click', showNextRoundOrSummary);
-      document.getElementById('btn-proceed-after-ai').addEventListener('click', showNextRoundOrSummary);
-      document.getElementById('btn-start-next-round').addEventListener('click', refreshCheckinStage);
-      document.getElementById('btn-finish-today').addEventListener('click', () => {
-        const log = ensureTodayLog();
-        log.finished = true;
-        saveLocalState();
-        syncSessionToCloud(getTodayKey(), log);
-        showDailySummaryCard();
-      });
-      document.getElementById('btn-unlock-today').addEventListener('click', () => {
-        const log = ensureTodayLog();
-        log.finished = false;
-        if (log.roundsCompleted >= 3) log.roundsCompleted = 2;
-        saveLocalState();
-        syncSessionToCloud(getTodayKey(), log);
-        refreshCheckinStage();
-      });
-
-      // Shadowing
-      document.querySelectorAll('.rate-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          speechRate = Number(btn.dataset.rate);
-          document.querySelectorAll('.rate-btn').forEach(b => b.className = 'rate-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200');
-          btn.className = 'rate-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#312E81] text-white';
-        });
-      });
-      document.getElementById('toggle-blind-listen').addEventListener('change', renderShadowingTab);
-      document.getElementById('btn-cycle-accent').addEventListener('click', () => {
-        const item = appState.shadowSentences[currentShadowIdx];
-        const idx = ACCENTS.findIndex(a => a.code === item.accent);
-        item.accent = ACCENTS[(idx + 1) % ACCENTS.length].code;
-        saveLocalState();
-        renderShadowingTab();
-      });
-      document.getElementById('btn-shadow-prev').addEventListener('click', () => {
-        currentShadowIdx = (currentShadowIdx - 1 + appState.shadowSentences.length) % appState.shadowSentences.length;
-        renderShadowingTab();
-      });
-      document.getElementById('btn-shadow-next').addEventListener('click', () => {
-        currentShadowIdx = (currentShadowIdx + 1) % appState.shadowSentences.length;
-        renderShadowingTab();
-      });
-      document.getElementById('btn-play-tts').addEventListener('click', playCurrentTTS);
-      document.getElementById('btn-stop-tts').addEventListener('click', () => {
-        window.speechSynthesis.cancel();
-        document.getElementById('btn-stop-tts').classList.add('hidden');
-      });
-      document.getElementById('btn-generate-shadow-sentences').addEventListener('click', generateShadowSentencesAI);
-      document.getElementById('btn-start-record').addEventListener('click', startRecording);
-      document.getElementById('btn-stop-record').addEventListener('click', stopRecordingAndAnalyze);
-      document.getElementById('btn-analyze-manual').addEventListener('click', () => {
-        const txt = document.getElementById('input-manual-transcript').value.trim();
-        if (!txt) return showToast('請先輸入英文句子', 'warning');
-        analyzeShadowing(txt);
-      });
-
-      // 週六總結
-      document.getElementById('btn-generate-weekly-summary').addEventListener('click', generateWeeklySummaryAI);
-      document.getElementById('btn-generate-weekly-quiz').addEventListener('click', generateWeeklyQuizAI);
-
-      // 單字庫篩選、新增、編輯
-      document.querySelectorAll('.vfilter-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          currentVocabFilter = btn.dataset.filter;
-          document.querySelectorAll('.vfilter-btn').forEach(b => b.className = 'vfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200');
-          btn.className = 'vfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-[#312E81] text-white';
-          renderVocabList();
-        });
-      });
-      document.getElementById('vocab-search-input').addEventListener('input', renderVocabList);
-      document.getElementById('manual-add-vocab-form').addEventListener('submit', e => {
-        e.preventDefault();
-        const rec = {
-          id: 'mv_' + Date.now(),
-          word: document.getElementById('manual-word').value.trim(),
-          meaning: document.getElementById('manual-meaning').value.trim(),
-          subject: document.getElementById('manual-subject').value,
-          example: document.getElementById('manual-example').value.trim(),
-          exampleZh: '', status: 'unmastered', failCount: 0,
-          addedDate: getTodayKey(), lastReviewDate: '', updatedAt: Date.now(),
-        };
-        appState.vocab.unshift(rec);
-        saveLocalState();
-        syncWordToCloud(rec);
-        e.target.reset();
-        renderVocabList();
-        showToast('已新增單字！', 'success');
-      });
-
-      document.getElementById('edit-vocab-cancel').addEventListener('click', () => {
-        document.getElementById('edit-vocab-modal').classList.add('hidden');
-      });
-      document.getElementById('edit-vocab-save').addEventListener('click', () => {
-        const id = document.getElementById('edit-vocab-id').value;
-        const v = appState.vocab.find(x => x.id === id);
-        if (v) {
-          v.word = document.getElementById('edit-vocab-word').value.trim();
-          v.meaning = document.getElementById('edit-vocab-meaning').value.trim();
-          v.example = document.getElementById('edit-vocab-example').value.trim();
-          v.status = document.getElementById('edit-vocab-status').value;
-          v.updatedAt = Date.now();
-          saveLocalState();
-          syncWordToCloud(v);
-          renderVocabList();
-          showToast('單字已更新！', 'success');
-        }
-        document.getElementById('edit-vocab-modal').classList.add('hidden');
-      });
-
-      // JSON 備份與模擬隔日
-      document.getElementById('btn-export-json').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `toeic-coach-backup-${getTodayKey()}.json`;
-        a.click();
-        showToast('已匯出 JSON 備份檔案', 'success');
-      });
-      document.getElementById('input-import-json').addEventListener('change', e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-          try {
-            const parsed = JSON.parse(ev.target.result);
-            appState = { ...createEmptyState(), ...parsed };
-            saveLocalState();
-            renderVocabList();
-            refreshCheckinStage();
-            showToast('備份還原成功！', 'success');
-          } catch (err) {
-            showToast('JSON 格式錯誤，還原失敗', 'error');
-          }
-        };
-        reader.readAsText(file);
-      });
-      document.getElementById('btn-sim-next-day').addEventListener('click', () => {
-        appState.dayOffset = (appState.dayOffset || 0) + 1;
-        saveLocalState();
-        refreshCheckinStage();
-        showToast(`已模擬前往隔日（+${appState.dayOffset} 天）`, 'info');
-      });
-      document.getElementById('btn-sim-reset-day').addEventListener('click', () => {
-        appState.dayOffset = 0;
-        saveLocalState();
-        refreshCheckinStage();
-        showToast('已恢復真實今天日期', 'info');
-      });
-
-      // 設定頁：Firebase Config 與 Google 登入
-      const savedFb = localStorage.getItem(FB_CONFIG_KEY);
-      if (savedFb) document.getElementById('input-firebase-config').value = savedFb;
-      const savedModel = getGeminiModel();
-      document.getElementById('input-gemini-key').value = getGeminiApiKey();
-      document.getElementById('input-gemini-model').value = savedModel;
-      const modelSelect = document.getElementById('select-gemini-model');
-      if ([...modelSelect.options].some(o => o.value === savedModel)) {
-        modelSelect.value = savedModel;
+    document.getElementById('btn-auth-toggle').onclick = async () => {
+      if (!auth) return toast('Firebase 尚未就緒');
+      if (currentUser) {
+        await signOut(auth);
+        toast('已登出');
       } else {
-        const opt = document.createElement('option');
-        opt.value = savedModel;
-        opt.textContent = savedModel;
-        modelSelect.prepend(opt);
-        modelSelect.value = savedModel;
+        try {
+          await signInWithPopup(auth, new GoogleAuthProvider());
+          toast('已登入，開始雲端同步');
+        } catch (e) {
+          toast('登入失敗：請確認網域已加入授權');
+        }
       }
-      document.getElementById('toggle-sound-effect').checked = appState.soundEnabled !== false;
+    };
 
-      document.getElementById('btn-save-fb-config').addEventListener('click', () => {
-        const raw = document.getElementById('input-firebase-config').value.trim();
-        const extracted = extractFirebaseConfig(raw);
-        if (!extracted) return showToast('無法解析 firebaseConfig，請確認包含 apiKey 與 projectId', 'error');
-        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(extracted, null, 2));
-        document.getElementById('input-firebase-config').value = JSON.stringify(extracted, null, 2);
-        showToast('已儲存 Firebase 設定，正在連線...', 'success');
-        initFirebase();
-      });
-      document.getElementById('btn-clear-fb-config').addEventListener('click', () => {
-        localStorage.removeItem(FB_CONFIG_KEY);
-        document.getElementById('input-firebase-config').value = '';
-        showToast('已清除自訂 Firebase 設定', 'info');
-        initFirebase();
-      });
-
-      document.getElementById('btn-google-signin-popup').addEventListener('click', async () => {
-        if (!fbAuth) return showToast('請先在下方貼上並儲存 Firebase Config！', 'warning');
-        document.getElementById('auth-error-msg').classList.add('hidden');
-        try {
-          await signInWithPopup(fbAuth, new GoogleAuthProvider());
-          showToast('Google 登入成功！', 'success');
-        } catch (err) {
-          if (err?.code === 'auth/popup-blocked') {
-            showToast('瀏覽器阻擋了彈窗，請改點「改用整頁跳轉登入」', 'warning');
-          } else {
-            showAuthError(err);
-          }
-        }
-      });
-      document.getElementById('btn-google-signin-redirect').addEventListener('click', async () => {
-        if (!fbAuth) return showToast('請先在下方貼上並儲存 Firebase Config！', 'warning');
-        try {
-          await signInWithRedirect(fbAuth, new GoogleAuthProvider());
-        } catch (err) {
-          showAuthError(err);
-        }
-      });
-
-      document.getElementById('btn-google-signout').addEventListener('click', async () => {
-        if (!fbAuth) return;
-        try {
-          await signOut(fbAuth);
-          showToast('已登出 Google 帳號', 'info');
-        } catch (err) {
-          showAuthError(err);
-        }
-      });
-
-      document.getElementById('btn-merge-upload').addEventListener('click', mergeLocalToCloud);
-      document.getElementById('btn-pull-cloud').addEventListener('click', pullCloudToLocal);
-
-      // Gemini 金鑰與可用模型雙向同步設定
-      document.getElementById('select-gemini-model').addEventListener('change', (e) => {
-        document.getElementById('input-gemini-model').value = e.target.value;
-      });
-      document.getElementById('input-gemini-model').addEventListener('input', (e) => {
-        const cleanVal = e.target.value.trim().replace(/^models\//i, '');
-        const sel = document.getElementById('select-gemini-model');
-        if ([...sel.options].some(o => o.value === cleanVal)) {
-          sel.value = cleanVal;
-        }
-      });
-      document.getElementById('btn-fetch-models').addEventListener('click', fetchAvailableModels);
-      document.getElementById('btn-test-gemini').addEventListener('click', testGeminiConnection);
-
-      document.getElementById('btn-toggle-key-vis').addEventListener('click', () => {
-        const inp = document.getElementById('input-gemini-key');
-        const btn = document.getElementById('btn-toggle-key-vis');
-        if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '隱藏'; }
-        else { inp.type = 'password'; btn.textContent = '顯示'; }
-      });
-      document.getElementById('btn-save-gemini').addEventListener('click', () => {
-        const key = document.getElementById('input-gemini-key').value.trim();
-        const model = (document.getElementById('input-gemini-model').value.trim() || DEFAULT_GEMINI_MODEL).replace(/^models\//i, '');
-        document.getElementById('input-gemini-model').value = model;
-        localStorage.setItem(GEMINI_KEY_STORAGE, key);
-        localStorage.setItem(GEMINI_MODEL_STORAGE, model);
-        updateStatusBanner();
-        showGeminiStatus(`已儲存設定至這台裝置本機！目前使用模型：<code>${escapeHtml(model)}</code>`, 'success');
-        showToast(`已儲存 Gemini 金鑰與模型 (${model}) 至本機！`, 'success');
-      });
-      document.getElementById('btn-clear-gemini').addEventListener('click', () => {
-        localStorage.removeItem(GEMINI_KEY_STORAGE);
-        document.getElementById('input-gemini-key').value = '';
-        updateStatusBanner();
-        showGeminiStatus('已清除此裝置本機儲存的 Gemini API 金鑰。', 'info');
-        showToast('已清除本機 Gemini API 金鑰', 'info');
-      });
-
-      // 音效開關與重置
-      document.getElementById('toggle-sound-effect').addEventListener('change', e => {
-        appState.soundEnabled = e.target.checked;
-        saveLocalState();
-      });
-      document.getElementById('btn-reset-local-all').addEventListener('click', () => {
-        showConfirmModal('確認重置全部本機資料？', '這會清除此裝置瀏覽器中的所有單字、錯題與打卡紀錄（不會刪除已同步至雲端的資料）。', () => {
-          appState = createEmptyState();
-          saveLocalState();
-          renderVocabList();
-          refreshCheckinStage();
-          showToast('已重置本機資料', 'info');
+    document.querySelectorAll('.subj-btn').forEach(b => {
+      b.onclick = () => {
+        subject = b.dataset.subject;
+        document.querySelectorAll('.subj-btn').forEach(x => {
+          x.className = x === b
+            ? 'subj-btn px-3 py-1 rounded-full text-xs bg-muji-bark text-white transition'
+            : 'subj-btn px-3 py-1 rounded-full text-xs bg-muji-sand/60 text-muji-taupe hover:bg-muji-sand transition';
         });
-      });
+        updateHeader();
+      };
+    });
 
-      // 初始渲染與連線 Firebase
-      updateHeaderBadges();
-      refreshCheckinStage();
-      renderWeeklyTab();
-      initFirebase();
-    }
+    document.getElementById('review-card').onclick = () => {
+      document.getElementById('review-answer').classList.remove('hidden');
+      document.getElementById('review-hint').classList.add('hidden');
+    };
+    document.getElementById('btn-review-done').onclick = () => {
+      const w = reviewQueue.shift();
+      if (w) { w.status = 'mastered'; w.lastReviewDate = todayKey(); saveLocal(); cloudSaveWord(w); }
+      renderReviewCard();
+    };
+    document.getElementById('btn-review-again').onclick = () => {
+      const w = reviewQueue.shift();
+      if (w) { w.lastReviewDate = todayKey(); saveLocal(); cloudSaveWord(w); }
+      renderReviewCard();
+    };
 
-    window.addEventListener('DOMContentLoaded', init);
+    document.getElementById('btn-start').onclick = startTimer;
+    document.getElementById('btn-pause').onclick = pauseTimer;
+    document.getElementById('btn-reset').onclick = () => { pauseTimer(); timeLeft = ROUND_SECONDS; updateTimerUI(); };
+    document.getElementById('btn-finish-round').onclick = finishRound;
+
+    document.getElementById('quick-add-form').onsubmit = (e) => {
+      e.preventDefault();
+      addWordRecord(
+        document.getElementById('q-word').value,
+        document.getElementById('q-meaning').value,
+        document.getElementById('q-example').value
+      );
+      e.target.reset();
+      toast('已加入單字本');
+    };
+
+    document.getElementById('btn-copy-prompt').onclick = () => {
+      const w = document.getElementById('q-word').value.trim();
+      const ex = document.getElementById('q-example').value.trim();
+      const txt = `我今天多益打卡(${subject})遇到不懂的字/題目：${w || '（請貼上）'}\n原句：${ex || '（選填）'}\n請用適合 350 分的白話方式幫我整理詞性、搭配詞與一個短例句。`;
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast('已複製，直接貼回對話框問我就好！');
+    };
+
+    document.getElementById('btn-next-round').onclick = () => { renderFocusStage(); };
+    document.getElementById('btn-end-day').onclick = () => {
+      const log = getTodayLog();
+      log.finished = true;
+      saveLocal();
+      cloudSaveLog(todayKey(), log);
+      renderFocusStage();
+    };
+    document.getElementById('btn-unlock').onclick = () => {
+      const log = getTodayLog();
+      log.finished = false;
+      if (log.rounds >= 3) log.rounds = 2;
+      saveLocal();
+      cloudSaveLog(todayKey(), log);
+      renderFocusStage();
+    };
+
+    // Shadowing events
+    document.getElementById('btn-speak').onclick = speakCurrent;
+    document.getElementById('btn-rate').onclick = (e) => {
+      rate = rate === 0.85 ? 1.0 : rate === 1.0 ? 0.7 : 0.85;
+      e.target.textContent = `語速 ${rate}x`;
+    };
+    document.getElementById('btn-blind').onclick = (e) => {
+      blind = !blind;
+      e.target.classList.toggle('bg-muji-bark', blind);
+      e.target.classList.toggle('text-white', blind);
+      renderShadow();
+    };
+    document.getElementById('btn-accent').onclick = () => {
+      const list = getSentences();
+      const item = list[sIdx];
+      const idx = ACCENTS.findIndex(a => a.code === item.accent);
+      item.accent = ACCENTS[(idx + 1) % 3].code;
+      DEFAULT_SENTENCES[sIdx % DEFAULT_SENTENCES.length].accent = item.accent;
+      renderShadow();
+    };
+    document.getElementById('btn-prev-s').onclick = () => { sIdx = (sIdx - 1 + getSentences().length) % getSentences().length; renderShadow(); };
+    document.getElementById('btn-next-s').onclick = () => { sIdx = (sIdx + 1) % getSentences().length; renderShadow(); };
+    document.getElementById('btn-random-s').onclick = () => { sIdx = Math.floor(Math.random() * getSentences().length); renderShadow(); };
+
+    document.getElementById('btn-rec').onclick = () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return toast('此瀏覽器不支援語音辨識');
+      const btn = document.getElementById('btn-rec');
+      const list = getSentences();
+      const item = list[sIdx];
+      if (rec) { try { rec.stop(); } catch (e) {} rec = null; btn.textContent = '開始跟讀'; return; }
+      rec = new SR();
+      rec.lang = item.accent;
+      btn.textContent = '聆聽中...';
+      rec.onresult = (e) => {
+        const spoken = e.results[0][0].transcript;
+        document.getElementById('rec-output').textContent = `你念的是：「${spoken}」`;
+        const target = item.en.toLowerCase().replace(/[^a-z'\s]/g, '').split(/\s+/).filter(Boolean);
+        const said = spoken.toLowerCase().replace(/[^a-z'\s]/g, '').split(/\s+/).filter(Boolean);
+        const diff = document.getElementById('rec-diff');
+        diff.innerHTML = target.map(w => {
+          const ok = said.includes(w);
+          return `<span class="${ok ? 'text-muji-sage' : 'text-muji-clay line-through'}">${escapeHtml(w)}</span>`;
+        }).join('');
+      };
+      rec.onend = () => { btn.textContent = '開始跟讀'; rec = null; };
+      rec.start();
+    };
+
+    // Notes events
+    document.getElementById('notes-add-form').onsubmit = (e) => {
+      e.preventDefault();
+      addWordRecord(document.getElementById('n-word').value, document.getElementById('n-meaning').value);
+      e.target.reset();
+      renderNotes();
+      toast('已新增');
+    };
+    document.getElementById('btn-export').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `toeic-notes-${todayKey()}.json`;
+      a.click();
+    };
+    document.getElementById('input-import').onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        try {
+          state = JSON.parse(ev.target.result);
+          saveLocal();
+          renderNotes();
+          toast('匯入成功');
+        } catch (err) { toast('檔案格式錯誤'); }
+      };
+      r.readAsText(f);
+    };
+    document.getElementById('btn-demo').onclick = () => {
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+      state.words = [
+        { id: 'd1', word: 'postpone', meaning: '延後、推遲', example: 'We need to postpone the meeting.', status: 'unmastered', addedDate: yKey, lastReviewDate: '', updatedAt: Date.now() },
+        { id: 'd2', word: 'confirm', meaning: '確認', example: 'Please confirm your schedule today.', status: 'unmastered', addedDate: yKey, lastReviewDate: '', updatedAt: Date.now() },
+      ];
+      saveLocal();
+      renderNotes();
+      toast('已載入 2 個昨日範例單字');
+    };
+
+    initFirebase();
+    updateHeader();
+    renderFocusStage();
   </script>
 </body>
 </html>
